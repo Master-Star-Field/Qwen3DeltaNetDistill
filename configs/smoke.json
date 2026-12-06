@@ -1,0 +1,5 @@
+{
+  "run_name": "scaffold-smoke",
+  "seed": 42,
+  "output_dir": "results/scaffold-smoke"
+}
