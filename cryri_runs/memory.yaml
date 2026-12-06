@@ -1,0 +1,21 @@
+container:
+  image: "cr.ai.cloud.ru/aicloud-base-images/cuda12.3-torch2-py310:0.0.37"
+  command: "bash scripts/run_memory.sh"
+  environment:
+    COMET_API_KEY: "$COMET_API_KEY"
+    COMET_WORKSPACE: "$COMET_WORKSPACE"
+    COMET_PROJECT_NAME: "$COMET_PROJECT_NAME"
+    COMET_MODE: "online"
+    ARTIFACT_ROOT: "$OCC_ARTIFACT_ROOT"
+    OCC_TASKS: "$OCC_TASKS"
+    OCC_STEPS: "$OCC_STEPS"
+    OCC_SEEDS: "$OCC_SEEDS"
+  work_dir: "$OCC_CHECKOUT"
+  run_from_copy: true
+  cry_copy_dir: "$OCC_COPY_ROOT"
+  exclude_from_copy: [".git", ".venv", ".codex-local", "data", "results"]
+cloud:
+  region: "SR006"
+  instance_type: "a100plus.1gpu.80vG.12C.96G"
+  n_workers: 1
+  description: "occ-memory-5m"
