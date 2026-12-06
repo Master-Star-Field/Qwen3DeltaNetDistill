@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>OCC distillation · MTAI</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="eyebrow">MTAI / LIVE EXPERIMENTS</p>
+          <h1>OCC distillation</h1>
+          <p>Eight independent placements · Three narrower Gated-DeltaNet blocks · H200</p>
+        </div>
+        <span id="connection">Connecting</span>
+      </header>
+      <section class="overview">
+        <div>
+          <label>Current stage</label>
+          <h2 id="stage">Preparing</h2>
+          <p id="message"></p>
+        </div>
+        <div>
+          <label id="progress-label">Training tokens per group</label>
+          <h2 id="tokens">0 / 8M</h2>
+          <progress id="progress" max="8000000" value="0"></progress>
+        </div>
+      </section>
+      <section class="metrics" id="metrics"></section>
+      <section>
+        <div class="section-title">
+          <h2>Placement sensitivity sweep</h2>
+          <span id="updated"></span>
+        </div>
+        <div id="groups" class="groups"></div>
+      </section>
+      <section class="panel">
+        <h2>Reconstruction loss</h2>
+        <p>
+          Mean squared hidden error divided by the teacher group’s mean squared change. Lower is
+          better.
+        </p>
+        <canvas id="chart" height="280"></canvas>
+        <div id="legend"></div>
+      </section>
+      <section class="panel" id="prediction-panel" hidden>
+        <h2>Prediction matching</h2>
+        <p id="prediction-summary"></p>
+      </section>
+      <section class="panel">
+        <h2>Validation during main training</h2>
+        <p>
+          Same 128,000 held-out tokens at all three checkpoints. Lower reconstruction loss is
+          better.
+        </p>
+        <div class="table-scroll"><table id="validation-table"></table></div>
+      </section>
+      <section class="panel">
+        <h2>Evaluation comparisons</h2>
+        <p id="evaluation-status">Preparing the pinned benchmark suite and latency runner.</p>
+        <p id="evaluation-progress"></p>
+        <p>Order: all tinyBenchmarks → RULER → BFCL → BFCL Memory → BrowseComp-Plus → latency.</p>
+        <div class="progress-legend">
+          <span>● Complete</span><span>● Running</span><span>● Partially saved</span
+          ><span>● Queued</span>
+        </div>
+        <div class="table-scroll">
+          <table
+            id="evaluation-progress-grid"
+            aria-label="Evaluation progress by benchmark and model"
+          ></table>
+        </div>
+        <p id="evaluation-live-work"></p>
+        <p id="evaluation-runtime"></p>
+        <p id="evaluation-backup"></p>
+        <h3>Scores by benchmark</h3>
+        <div id="benchmark-score-sections"></div>
+        <h3>Single and batched inference</h3>
+        <div class="filters">
+          <label
+            >Prompt tokens
+            <select id="latency-length">
+              <option>512</option>
+              <option>4096</option>
+              <option>16384</option>
+              <option>32768</option>
+            </select></label
+          >
+          <label
+            >Batch
+            <select id="latency-batch">
+              <option>1</option>
+              <option>8</option>
+              <option>32</option>
+            </select></label
+          >
+        </div>
+        <p id="latency-progress"></p>
+        <div class="table-scroll"><table id="latency-table"></table></div>
+      </section>
+      <section class="overview">
+        <div>
+          <label>Milestone checkpoint backup</label>
+          <h3 id="backup">Pending</h3>
+        </div>
+        <div>
+          <label>Run configuration</label>
+          <p>8M tokens · 40% tool calling / 30% knowledge agent / 20% search / 10% chat</p>
+          <p>
+            Key/value dimensions 128 → 64 · FFN 9,216 → 4,096 · 180.9M parameters saved per
+            placement
+          </p>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Recent events</h2>
+        <div id="events"></div>
+      </section>
+      <details class="panel">
+        <summary>Process logs</summary>
+        <pre id="logs"></pre>
+      </details>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

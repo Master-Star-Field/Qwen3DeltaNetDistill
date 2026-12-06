@@ -1,0 +1,282 @@
+{
+  "research_date": "2026-12-06",
+  "models": {
+    "occ-ai/OCC-4B": {
+      "revision": "4dcad63aff62cb87d86f5c7c7899cd438f95db53",
+      "updated_at": "2026-11-28T08:45:44.000Z",
+      "license": "apache-2.0",
+      "configs": null,
+      "config_sha256": "ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670"
+    }
+  },
+  "datasets": {
+    "nvidia/Nemotron-SFT-Agentic-v4": {
+      "revision": "18b60c5a9925a85b6c45a6b6ca53e57a18701a51",
+      "updated_at": "2026-11-26T04:00:16.000Z",
+      "license": [
+        "openmdw-1.1"
+      ],
+      "configs": [
+        {
+          "config_name": "default",
+          "data_files": [
+            {
+              "split": "tool_calling",
+              "path": "data/tool_calling.jsonl"
+            },
+            {
+              "split": "knowledge_agent",
+              "path": "data/knowledge_agent.jsonl"
+            }
+          ]
+        }
+      ]
+    },
+    "nvidia/Nemotron-SFT-Agentic-v2": {
+      "revision": "7c804833427f633ccd53b582dbf02525fd680f78",
+      "updated_at": "2026-08-10T11:39:11.000Z",
+      "license": [
+        "cc-by-4.0",
+        "apache-2.0",
+        "mit"
+      ],
+      "configs": [
+        {
+          "config_name": "default",
+          "data_files": [
+            {
+              "split": "interactive_agent",
+              "path": "data/interactive_agent.jsonl"
+            },
+            {
+              "split": "search",
+              "path": "data/search.jsonl"
+            },
+            {
+              "split": "tool_calling",
+              "path": "data/tool_calling.jsonl"
+            }
+          ]
+        }
+      ]
+    },
+    "nvidia/Nemotron-SFT-Instruction-Following-Chat-v4": {
+      "revision": "53cb67a8ecb33dc445f9f3a2d23460d02ec7c3c6",
+      "updated_at": "2026-11-26T04:00:17.000Z",
+      "license": [
+        "openmdw-1.1"
+      ],
+      "configs": [
+        {
+          "config_name": "default",
+          "data_files": [
+            {
+              "split": "instruction_following_for_response_length_control",
+              "path": "data/instruction_following_for_response_length_control.jsonl"
+            },
+            {
+              "split": "chat",
+              "path": "data/chat.jsonl"
+            },
+            {
+              "split": "multi_turn_instruction_following",
+              "path": "data/multi_turn_instruction_following.jsonl"
+            }
+          ]
+        }
+      ]
+    },
+    "tinyBenchmarks/tinyAI2_arc": {
+      "revision": "3e80f78c6dd458aeff20c8cb4e683871f2300996",
+      "updated_at": "2024-05-25T10:38:27.000Z",
+      "license": null,
+      "configs": [
+        {
+          "config_name": "ARC-Challenge",
+          "data_files": [
+            {
+              "split": "train",
+              "path": "ARC-Challenge/train-*"
+            },
+            {
+              "split": "test",
+              "path": "ARC-Challenge/test-*"
+            },
+            {
+              "split": "validation",
+              "path": "ARC-Challenge/validation-*"
+            }
+          ]
+        }
+      ]
+    },
+    "tinyBenchmarks/tinyHellaswag": {
+      "revision": "5bb903986ca293b54d364c8c0423c768e20fb801",
+      "updated_at": "2024-05-25T10:44:12.000Z",
+      "license": null,
+      "configs": [
+        {
+          "config_name": "default",
+          "data_files": [
+            {
+              "split": "train",
+              "path": "data/train-*"
+            },
+            {
+              "split": "test",
+              "path": "data/test-*"
+            },
+            {
+              "split": "validation",
+              "path": "data/validation-*"
+            }
+          ]
+        }
+      ]
+    },
+    "tinyBenchmarks/tinyMMLU": {
+      "revision": "cd6a8ee9e1e6f3f18f683535f6c096c386a85da3",
+      "updated_at": "2024-07-08T21:12:06.000Z",
+      "license": null,
+      "configs": [
+        {
+          "config_name": "all",
+          "data_files": [
+            {
+              "split": "test",
+              "path": "all/test-*"
+            },
+            {
+              "split": "dev",
+              "path": "all/dev-*"
+            }
+          ]
+        }
+      ]
+    },
+    "tinyBenchmarks/tinyTruthfulQA": {
+      "revision": "9018d889ab3ed7803da2d1e295c9e17fbc069791",
+      "updated_at": "2024-05-25T10:43:37.000Z",
+      "license": [
+        "apache-2.0"
+      ],
+      "configs": [
+        {
+          "config_name": "multiple_choice",
+          "data_files": [
+            {
+              "split": "validation",
+              "path": "multiple_choice/validation-*"
+            }
+          ]
+        }
+      ]
+    },
+    "tinyBenchmarks/tinyWinogrande": {
+      "revision": "2b04bc77b76a80b972cb903400df3ca7f5c99d31",
+      "updated_at": "2024-05-25T10:42:00.000Z",
+      "license": null,
+      "configs": [
+        {
+          "config_name": "winogrande_xl",
+          "data_files": [
+            {
+              "split": "train",
+              "path": "winogrande_xl/train-*"
+            },
+            {
+              "split": "test",
+              "path": "winogrande_xl/test-*"
+            },
+            {
+              "split": "validation",
+              "path": "winogrande_xl/validation-*"
+            }
+          ]
+        }
+      ]
+    },
+    "tinyBenchmarks/tinyGSM8k": {
+      "revision": "b870449ed96ee3e308748b550908332450ec4098",
+      "updated_at": "2024-05-25T10:40:44.000Z",
+      "license": null,
+      "configs": [
+        {
+          "config_name": "main",
+          "data_files": [
+            {
+              "split": "train",
+              "path": "main/train-*"
+            },
+            {
+              "split": "test",
+              "path": "main/test-*"
+            }
+          ]
+        }
+      ]
+    },
+    "Tevatron/browsecomp-plus": {
+      "revision": "144cff8e35b5eaef7e526346aa60774a9deb941f",
+      "updated_at": "2025-12-20T20:29:01.000Z",
+      "license": "mit",
+      "configs": [
+        {
+          "config_name": "default",
+          "data_files": [
+            {
+              "split": "test",
+              "path": "data/test-*"
+            }
+          ]
+        }
+      ]
+    },
+    "Tevatron/browsecomp-plus-corpus": {
+      "revision": "b27b02bc3e45511b8b82a13e6f90ce761df726f6",
+      "updated_at": "2025-08-23T16:43:48.000Z",
+      "license": "mit",
+      "configs": [
+        {
+          "config_name": "default",
+          "data_files": [
+            {
+              "split": "train",
+              "path": "data/train-*"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "github": {
+    "ShishirPatil/gorilla": {
+      "revision": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "updated_at": "2026-03-23T11:40:47Z"
+    },
+    "texttron/BrowseComp-Plus": {
+      "revision": "046949032b0328319cc9a02663a759ec601d9402",
+      "updated_at": "2026-05-28T19:01:25Z"
+    },
+    "huggingface/transformers": {
+      "revision": "fbdb715c41eba47b8e507e3688f55a375be27b0e",
+      "updated_at": "2026-12-05T16:34:20Z"
+    },
+    "fla-org/flash-linear-attention": {
+      "revision": "de9f182aaa2cfcb6af854f76d9f831cd662d747a",
+      "updated_at": "2026-12-05T14:13:20Z"
+    },
+    "EleutherAI/lm-evaluation-harness": {
+      "revision": "d6de81643928d653435c431bae19945d41d32520",
+      "updated_at": "2026-09-14T10:51:05Z"
+    },
+    "felipemaiapolo/tinyBenchmarks": {
+      "revision": "e9a8b1031b0340571beb6c9ca3a27891be09a8fd",
+      "updated_at": "2026-07-04T18:57:41Z"
+    },
+    "NVIDIA/RULER": {
+      "revision": "db43f92ff634bbce1c33d1fb15858aec4bba509a",
+      "updated_at": "2026-11-03T17:25:22Z"
+    }
+  }
+}

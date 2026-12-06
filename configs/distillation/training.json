@@ -1,0 +1,291 @@
+{
+  "protocol_id": "occ-gdn-distillation-v4-shared-online",
+  "research_date": "2026-12-06",
+  "status": "Fixed OCC-4B experiment protocol implemented by occ_distill.",
+  "revision_lock": "sources.lock.json",
+  "evaluation_ids": "evaluation_subsets.json",
+  "scope": {
+    "teacher": "occ-ai/OCC-4B",
+    "replacement": "Three native GDN decoder blocks with narrower key/value channels and FFNs",
+    "independent_placements": 8,
+    "selector_methods": 0,
+    "training_runs_per_placement": 1,
+    "phases_per_training_run": 2,
+    "training_scope": "Only replacement weights",
+    "collection": "Online teacher boundary tensors consumed by independent student branches",
+    "comparison": "Unchanged OCC teacher against eight separately compressed models",
+    "local_schedule": "All eight independent replacements trained from one shared teacher pass per batch"
+  },
+  "teacher": {
+    "model": "occ-ai/OCC-4B",
+    "mode": "instruct",
+    "enable_thinking": false,
+    "scope": "text and tool use",
+    "weights_dtype": "bfloat16",
+    "recurrent_state_dtype": "float32",
+    "tokenizer_and_chat_template": "same model revision as teacher"
+  },
+  "training": {
+    "training_tokens": 8000000,
+    "test_tokens": 128000,
+    "prediction_matching_tokens_reused_from_training": 1000000,
+    "mixture_unit": "Tokens after OCC tokenizer and chat template, including all roles and tool schemas",
+    "mixture": [
+      {
+        "dataset": "nvidia/Nemotron-SFT-Agentic-v4",
+        "config": "default",
+        "split": "tool_calling",
+        "weight": 0.4,
+        "training_token_quota": 3200000,
+        "test_token_quota": 51200,
+        "prediction_matching_token_quota": 400000,
+        "validation_token_quota": 51200
+      },
+      {
+        "dataset": "nvidia/Nemotron-SFT-Agentic-v4",
+        "config": "default",
+        "split": "knowledge_agent",
+        "weight": 0.3,
+        "training_token_quota": 2400000,
+        "test_token_quota": 38400,
+        "prediction_matching_token_quota": 300000,
+        "validation_token_quota": 38400
+      },
+      {
+        "dataset": "nvidia/Nemotron-SFT-Agentic-v2",
+        "config": "default",
+        "split": "search",
+        "weight": 0.2,
+        "training_token_quota": 1600000,
+        "test_token_quota": 25600,
+        "prediction_matching_token_quota": 200000,
+        "validation_token_quota": 25600
+      },
+      {
+        "dataset": "nvidia/Nemotron-SFT-Instruction-Following-Chat-v4",
+        "config": "default",
+        "split": "chat",
+        "weight": 0.1,
+        "training_token_quota": 800000,
+        "test_token_quota": 12800,
+        "prediction_matching_token_quota": 100000,
+        "validation_token_quota": 12800
+      }
+    ],
+    "mixture_status": "Fixed experimental allocation based on task coverage",
+    "seed": "mtai2926-20261206-v1",
+    "numerical_seed": 2926,
+    "split_unit": "Deduplicated conversation and source/template family when identifiable",
+    "split_fractions": {
+      "train": 0.9,
+      "test": 0.05,
+      "validation": 0.05
+    },
+    "split_rule": "SHA256(seed|split|family_id), first 8 bytes as unsigned big-endian integer modulo 1000: <900 train, <950 validation, otherwise test",
+    "record_order": "ascending SHA256(seed|order|source_revision|record_id)",
+    "candidate_pool": "First 50000 records per component in pinned source-file order, or the complete component if smaller",
+    "candidate_pool_shortfall": "Record insufficient eligible data rather than silently changing the source pool or mixture",
+    "sample_policy": "Complete conversations where possible. Prefix from original beginning, capped at 16384 tokens. Crop final source record prefix to close exact token quota.",
+    "length_buckets_tokens": [
+      2048,
+      4096,
+      8192,
+      16384
+    ],
+    "length_bucket_token_weights": [
+      0.25,
+      0.4,
+      0.25,
+      0.1
+    ],
+    "length_policy": "Record realized length distribution when whole records constrain target shares",
+    "reasoning_policy": "Remove separate reasoning_content for instruct runs. Preserve ordinary assistant content and tool calls.",
+    "mask_policy": "Every real token contributes to local hidden reconstruction. Fine-tuning uses all eligible assistant next-token predictions. Padding and conversation-end invalid next-token positions are excluded.",
+    "benchmark_train_policy": "Eligible after task/template/document overlap audit. Record shared environments. Hold final evaluation problems and near duplicates out of training.",
+    "manifest_status": "Data preparation saves source offsets, family IDs, cleaned content hashes, formatted token IDs and assistant masks.",
+    "new_training_rollouts": false,
+    "prediction_subset_rule": "Same source quotas, same family-safe training partition, ascending independent SHA256(seed|prediction_subset|record_id) order, exact prefix token quotas",
+    "optimizer": {
+      "name": "AdamW",
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "eps": 1e-08,
+      "weight_decay": 0.01,
+      "gradient_norm_clip": 1.0,
+      "target_tokens_per_update": 32768,
+      "batch_boundary": "Complete conversations, report overshoot",
+      "warmup_fraction": 0.05,
+      "schedule": "Cosine decay to 10% of peak separately within each phase",
+      "hidden_learning_rate": 0.0002,
+      "prediction_learning_rate": 5e-05,
+      "phase_transition": "Continue same model and AdamW moment buffers, start phase-specific learning-rate schedule"
+    },
+    "phases": [
+      {
+        "name": "Local hidden matching with one shared online teacher pass",
+        "passes": 1,
+        "input_tokens": 8000000,
+        "loss": "Mean squared output-vector error at every real token, divided by mean teacher group-change squared norm, denominator floor 1e-8",
+        "schedule": "Teacher forward under no_grad, eight detached boundary pairs, each student forward/backward separately, optimizer steps after complete conversation minibatch",
+        "teacher_blocks_required": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30
+        ],
+        "student_independence": "Student outputs never enter the original teacher path or another student branch"
+      },
+      {
+        "name": "Distillation fine-tuning inside the whole model",
+        "passes": 1,
+        "input_tokens": 1000000,
+        "loss": "Mean forward KL(teacher || hybrid) at all eligible assistant prediction positions",
+        "teacher_logits": "Computed online in chunks of at most 64 prediction positions",
+        "temperature": 1.0,
+        "trainable_weights": "Replacement only",
+        "tail": "All downstream layers execute and transmit gradients to the replacement",
+        "schedule": "One hybrid variant at a time. Share its original prefix between teacher and hybrid, execute distinct downstream paths and caches. Reuse frozen parameter storage."
+      }
+    ],
+    "validation_tokens": 128000,
+    "overlap_filter_version": 2
+  },
+  "token_selection": {
+    "name": "all_eligible_positions",
+    "hidden_loss": "Every real input position",
+    "prediction_loss": "Every eligible assistant prediction position",
+    "permanent_activation_cache": false,
+    "random_projection": false,
+    "reason": "Shared online teacher outputs are available at all positions. Hidden MSE adds little arithmetic relative to model forward/backward."
+  },
+  "recurrent_protocol": {
+    "student_input": "All original teacher group-input vectors streamed directly in token order",
+    "student_initial_state": "Native zero recurrent and convolution buffers at each true conversation beginning",
+    "chunks_tokens": 2048,
+    "state_between_chunks": "Carry numerical state and detach backward history",
+    "optimizer_step": "After complete conversation minibatch. Keep weights fixed through each replay.",
+    "prediction_phase_state": "Teacher and hybrid share prefix computation. Their replacement and suffix paths have separate recurrent, convolution and attention caches.",
+    "teacher_states": "Diagnostics, separate from replacement initialization",
+    "diagnostic_conversations": 32,
+    "diagnostic_conversations_per_source": 8,
+    "checkpoints_per_conversation": 4,
+    "checkpoint_fractions": [
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "diagnostic_cap_gib": 8,
+    "evaluation": "Each model initializes and updates its own caches from its own prompt/trajectory",
+    "independent_states": "One original teacher cache and eight separate local replacement caches during phase one"
+  },
+  "placement_plan": {
+    "groups": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "layers_replaced": "Original blocks 4g, 4g+1, 4g+2 are each replaced by a narrower block in the same position",
+    "replacement_initialization": "Structured channel/neuron pruning of each corresponding teacher block using fixed calibration statistics",
+    "following_full_attention": "Original block 4g+3 remains",
+    "other_weights": "Frozen original OCC weights",
+    "reset_between_placements": "Eight independent parameter sets initialized from corresponding original teacher groups and trained in a shared schedule",
+    "group_zero": "Included",
+    "composition": "This experiment evaluates one replacement at a time",
+    "configuration_estimates": {
+      "original_group_parameters": 338771520,
+      "replacement_group_parameters": 157842816,
+      "parameters_saved_per_group": 180928704,
+      "original_group_state_mib_per_request": 6.0,
+      "replacement_group_state_mib_per_request": 1.5,
+      "fp32_recurrent_state_saved_mib_per_request": 4.5,
+      "replaced_group_parameter_fraction_removed": 0.5340729468640103,
+      "replaced_group_recurrent_fraction_removed": 0.75,
+      "scope": "Original parameter counts verified from pinned safetensors tensor shapes. Replacement counts follow the proposed dimensions, with tied token embeddings counted once. Text counts exclude vision and MTP modules. Eight-group composition is an architectural count, separate from the eight independent one-group experiments.",
+      "teacher_text_parameters": 4205751296,
+      "teacher_full_checkpoint_parameters": 4659865088,
+      "text_parameters_one_group_replaced": 4024822592,
+      "text_parameters_seven_groups_replaced": 2939250368,
+      "text_parameters_eight_groups_replaced": 2758321664,
+      "text_parameter_fraction_removed_all_eight": 0.3441548323070409
+    },
+    "architecture": {
+      "depth": 3,
+      "hidden_size": 2560,
+      "key_heads": 16,
+      "value_heads": 32,
+      "key_head_dim": 64,
+      "value_head_dim": 64,
+      "ffn_intermediate_size": 4096,
+      "state_dtype": "float32",
+      "initialization_calibration_tokens": 32000
+    },
+    "initialization": {
+      "calibration_source": "Fixed 32000-token subset of the training corpus in the same 40/30/20/10 shares. Shared original-teacher statistics pass, followed by full training from fresh student states.",
+      "key_query_channels": "DRRQR of the joint Q/K feature matrix, per original key head, retain 64 common coordinate indices in its Q and K outputs. The two associated value heads use the corresponding reduced key axis.",
+      "value_channels": "For each value coordinate j, sum over heads h the score E[u_hj^2] * ||W_out[:,h,j]||_2^2, where u is the teacher gated-normalized readout immediately before W_out. Keep the top 64 coordinates, using the same coordinate subset across all value heads within that block.",
+      "value_coupling": "Slice V, Z/output-gate, convolution-V, shared per-head normalization weights and output projection consistently. Scalar per-head update gates remain.",
+      "ffn_neurons": "Rank i by E[a_i^2] * ||W_down[:,i]||_2^2 where a_i=SiLU(gate_i)*up_i. Retain 4096 neurons and slice up/gate rows and down columns consistently.",
+      "tie_break": "Ascending original coordinate index",
+      "permanent_artifacts": "Retained indices, source hashes and summary statistics",
+      "temporary_storage": "32K tokens of group inputs and teacher targets, approximately 8.55 GiB across eight groups. Reused for initialization.",
+      "inherited_parameters": "Copy corresponding teacher blocks. Preserve full-width residual norms and per-head scalar gates, decay and time-step parameters. Slice every retained channel coherently through all associated modules.",
+      "reconstruction": {
+        "matrices": [
+          "GDN output projection",
+          "FFN down projection"
+        ],
+        "objective": "min_D ||U(W0+D)-Y||_F^2 + lambda*||D||_F^2",
+        "solution": "Solve (U^T U + lambda I) D = U^T(Y-U W0), then W = W0 + D",
+        "lambda": "max(0.001 * trace(U^T U) / feature_width, 1e-8)",
+        "numerics": "At least FP32 sufficient statistics. Stable Cholesky or equivalent linear solve, no explicit inverse.",
+        "sequence": "Record teacher outputs t1, t2, t3 from the original three-block path on the calibration sequences. Fit narrow block 1 on group input x toward t1 and compute its actual output s1. Fit narrow block 2 on s1 toward t2 and compute s2. Fit narrow block 3 on s2 toward t3. Teacher targets stay fixed. Only output projection matrices are fitted during this initialization, then all retained replacement weights train jointly in local distillation.",
+        "gdn_features": "Replay narrow block recurrence from zero over each complete calibration history, using its current normalized keys/queries and gates. U is the actual gated-normalized readout before output projection.",
+        "gdn_target": "Original teacher post-GDN residual-stream vector minus current narrow block input",
+        "ffn_features": "Actual narrow SwiGLU activations after the fitted GDN projection and residual addition",
+        "ffn_target": "Original teacher complete block output minus current narrow post-GDN residual-stream vector",
+        "scope": "Fixed-feature regularized reconstruction per solve, followed by full local distillation",
+        "extra_trainable_parameters": 0
+      },
+      "verification": "Log calibration and fixed-validation reconstruction before and after compensation, retained-index consistency and finite solver residuals."
+    }
+  },
+  "evaluation": {
+    "settings": "evaluation.json",
+    "ids": "evaluation_subsets.json"
+  }
+}

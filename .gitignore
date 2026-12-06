@@ -23,3 +23,14 @@ results/*
 *.safetensors
 *.log
 .ipynb_checkpoints/
+
+# Distillation downloads, checkpoints and runtime artifacts.
+artifacts/
+.venv-distill/
+vendor/
+checkpoints/
+runs/
+logs/
+*.partial
+rclone.conf
+*.pkl

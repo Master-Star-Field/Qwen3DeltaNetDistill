@@ -1,0 +1,563 @@
+{
+  "research_date": "2026-12-06",
+  "seed": "mtai2926-20261206-v1",
+  "ordering": "Ascending SHA256 UTF-8 bytes of seed|namespace|id, lexicographic digest order",
+  "status": "Fixed evaluation IDs. Runtime results are stored under the artifact directory.",
+  "bfcl_v4": {
+    "repository": "ShishirPatil/gorilla",
+    "categories": {
+      "multi_turn_base": {
+        "source_path": "berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_multi_turn_base.json",
+        "source_sha256": "1a21a995d06fd6f20ba55de7bced30ef953ec35e998f502ec2ecf4d66ef1c43a",
+        "dev_ids": [
+          "multi_turn_base_19",
+          "multi_turn_base_87",
+          "multi_turn_base_74",
+          "multi_turn_base_137",
+          "multi_turn_base_76",
+          "multi_turn_base_199",
+          "multi_turn_base_141",
+          "multi_turn_base_53",
+          "multi_turn_base_193",
+          "multi_turn_base_186"
+        ],
+        "test_ids": [
+          "multi_turn_base_104",
+          "multi_turn_base_3",
+          "multi_turn_base_93",
+          "multi_turn_base_83",
+          "multi_turn_base_43",
+          "multi_turn_base_129",
+          "multi_turn_base_122",
+          "multi_turn_base_22",
+          "multi_turn_base_78",
+          "multi_turn_base_140",
+          "multi_turn_base_55",
+          "multi_turn_base_86",
+          "multi_turn_base_67",
+          "multi_turn_base_85",
+          "multi_turn_base_48",
+          "multi_turn_base_57",
+          "multi_turn_base_198",
+          "multi_turn_base_146",
+          "multi_turn_base_95",
+          "multi_turn_base_170",
+          "multi_turn_base_70",
+          "multi_turn_base_102",
+          "multi_turn_base_98",
+          "multi_turn_base_10",
+          "multi_turn_base_155",
+          "multi_turn_base_42",
+          "multi_turn_base_101",
+          "multi_turn_base_77",
+          "multi_turn_base_132",
+          "multi_turn_base_89",
+          "multi_turn_base_143",
+          "multi_turn_base_46",
+          "multi_turn_base_31",
+          "multi_turn_base_9",
+          "multi_turn_base_184",
+          "multi_turn_base_158",
+          "multi_turn_base_92",
+          "multi_turn_base_180",
+          "multi_turn_base_99",
+          "multi_turn_base_106"
+        ],
+        "screen_ids": [
+          "multi_turn_base_19",
+          "multi_turn_base_87",
+          "multi_turn_base_74"
+        ]
+      },
+      "multi_turn_long_context": {
+        "source_path": "berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_multi_turn_long_context.json",
+        "source_sha256": "78c3268c5cc8e97c0f4ec6c811b3b9a2bba14323b1830b7a874b06d822749324",
+        "dev_ids": [
+          "multi_turn_long_context_34",
+          "multi_turn_long_context_194",
+          "multi_turn_long_context_83",
+          "multi_turn_long_context_140",
+          "multi_turn_long_context_1",
+          "multi_turn_long_context_174",
+          "multi_turn_long_context_45",
+          "multi_turn_long_context_128",
+          "multi_turn_long_context_57",
+          "multi_turn_long_context_111"
+        ],
+        "test_ids": [
+          "multi_turn_long_context_71",
+          "multi_turn_long_context_88",
+          "multi_turn_long_context_152",
+          "multi_turn_long_context_179",
+          "multi_turn_long_context_169",
+          "multi_turn_long_context_126",
+          "multi_turn_long_context_115",
+          "multi_turn_long_context_188",
+          "multi_turn_long_context_106",
+          "multi_turn_long_context_170",
+          "multi_turn_long_context_162",
+          "multi_turn_long_context_97",
+          "multi_turn_long_context_21",
+          "multi_turn_long_context_184",
+          "multi_turn_long_context_137",
+          "multi_turn_long_context_102",
+          "multi_turn_long_context_173",
+          "multi_turn_long_context_151",
+          "multi_turn_long_context_121",
+          "multi_turn_long_context_26",
+          "multi_turn_long_context_175",
+          "multi_turn_long_context_82",
+          "multi_turn_long_context_176",
+          "multi_turn_long_context_11",
+          "multi_turn_long_context_40",
+          "multi_turn_long_context_124",
+          "multi_turn_long_context_86",
+          "multi_turn_long_context_76",
+          "multi_turn_long_context_195",
+          "multi_turn_long_context_89",
+          "multi_turn_long_context_7",
+          "multi_turn_long_context_199",
+          "multi_turn_long_context_182",
+          "multi_turn_long_context_54",
+          "multi_turn_long_context_37",
+          "multi_turn_long_context_66",
+          "multi_turn_long_context_163",
+          "multi_turn_long_context_65",
+          "multi_turn_long_context_69",
+          "multi_turn_long_context_70"
+        ],
+        "screen_ids": [
+          "multi_turn_long_context_34",
+          "multi_turn_long_context_194",
+          "multi_turn_long_context_83"
+        ]
+      },
+      "multi_turn_miss_func": {
+        "source_path": "berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_multi_turn_miss_func.json",
+        "source_sha256": "87d28ce10e37d864b72de85d5732eef2a867b241d6c1c99b4ae682c9e3ea921c",
+        "dev_ids": [
+          "multi_turn_miss_func_171",
+          "multi_turn_miss_func_177",
+          "multi_turn_miss_func_36",
+          "multi_turn_miss_func_190",
+          "multi_turn_miss_func_25",
+          "multi_turn_miss_func_153",
+          "multi_turn_miss_func_145",
+          "multi_turn_miss_func_31",
+          "multi_turn_miss_func_187",
+          "multi_turn_miss_func_112"
+        ],
+        "test_ids": [
+          "multi_turn_miss_func_155",
+          "multi_turn_miss_func_79",
+          "multi_turn_miss_func_180",
+          "multi_turn_miss_func_149",
+          "multi_turn_miss_func_70",
+          "multi_turn_miss_func_66",
+          "multi_turn_miss_func_98",
+          "multi_turn_miss_func_94",
+          "multi_turn_miss_func_113",
+          "multi_turn_miss_func_61",
+          "multi_turn_miss_func_119",
+          "multi_turn_miss_func_170",
+          "multi_turn_miss_func_85",
+          "multi_turn_miss_func_22",
+          "multi_turn_miss_func_117",
+          "multi_turn_miss_func_52",
+          "multi_turn_miss_func_172",
+          "multi_turn_miss_func_44",
+          "multi_turn_miss_func_6",
+          "multi_turn_miss_func_17",
+          "multi_turn_miss_func_26",
+          "multi_turn_miss_func_127",
+          "multi_turn_miss_func_38",
+          "multi_turn_miss_func_54",
+          "multi_turn_miss_func_37",
+          "multi_turn_miss_func_105",
+          "multi_turn_miss_func_196",
+          "multi_turn_miss_func_40",
+          "multi_turn_miss_func_75",
+          "multi_turn_miss_func_72",
+          "multi_turn_miss_func_116",
+          "multi_turn_miss_func_8",
+          "multi_turn_miss_func_110",
+          "multi_turn_miss_func_178",
+          "multi_turn_miss_func_129",
+          "multi_turn_miss_func_165",
+          "multi_turn_miss_func_9",
+          "multi_turn_miss_func_81",
+          "multi_turn_miss_func_92",
+          "multi_turn_miss_func_86"
+        ],
+        "screen_ids": [
+          "multi_turn_miss_func_171",
+          "multi_turn_miss_func_177",
+          "multi_turn_miss_func_36"
+        ]
+      },
+      "multi_turn_miss_param": {
+        "source_path": "berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_multi_turn_miss_param.json",
+        "source_sha256": "f0c66dda3795f5f53e3e1c0cc8ba0246b6761c8f58bdba8317203bf451ab8838",
+        "dev_ids": [
+          "multi_turn_miss_param_53",
+          "multi_turn_miss_param_31",
+          "multi_turn_miss_param_123",
+          "multi_turn_miss_param_110",
+          "multi_turn_miss_param_108",
+          "multi_turn_miss_param_61",
+          "multi_turn_miss_param_17",
+          "multi_turn_miss_param_101",
+          "multi_turn_miss_param_154",
+          "multi_turn_miss_param_122"
+        ],
+        "test_ids": [
+          "multi_turn_miss_param_169",
+          "multi_turn_miss_param_188",
+          "multi_turn_miss_param_91",
+          "multi_turn_miss_param_142",
+          "multi_turn_miss_param_130",
+          "multi_turn_miss_param_12",
+          "multi_turn_miss_param_104",
+          "multi_turn_miss_param_13",
+          "multi_turn_miss_param_62",
+          "multi_turn_miss_param_156",
+          "multi_turn_miss_param_74",
+          "multi_turn_miss_param_1",
+          "multi_turn_miss_param_137",
+          "multi_turn_miss_param_28",
+          "multi_turn_miss_param_195",
+          "multi_turn_miss_param_113",
+          "multi_turn_miss_param_192",
+          "multi_turn_miss_param_193",
+          "multi_turn_miss_param_40",
+          "multi_turn_miss_param_37",
+          "multi_turn_miss_param_196",
+          "multi_turn_miss_param_54",
+          "multi_turn_miss_param_14",
+          "multi_turn_miss_param_136",
+          "multi_turn_miss_param_152",
+          "multi_turn_miss_param_184",
+          "multi_turn_miss_param_75",
+          "multi_turn_miss_param_117",
+          "multi_turn_miss_param_47",
+          "multi_turn_miss_param_70",
+          "multi_turn_miss_param_187",
+          "multi_turn_miss_param_42",
+          "multi_turn_miss_param_186",
+          "multi_turn_miss_param_181",
+          "multi_turn_miss_param_59",
+          "multi_turn_miss_param_164",
+          "multi_turn_miss_param_71",
+          "multi_turn_miss_param_5",
+          "multi_turn_miss_param_176",
+          "multi_turn_miss_param_43"
+        ],
+        "screen_ids": [
+          "multi_turn_miss_param_53",
+          "multi_turn_miss_param_31",
+          "multi_turn_miss_param_123"
+        ]
+      },
+      "simple_python": {
+        "source_path": "berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_simple_python.json",
+        "source_sha256": "82dd63ba502eb2520c6b5d1d9a5c4b590e03ff261565175561f6228a367d1991",
+        "dev_ids": [
+          "simple_python_136",
+          "simple_python_120",
+          "simple_python_392",
+          "simple_python_277",
+          "simple_python_248"
+        ],
+        "test_ids": [
+          "simple_python_367",
+          "simple_python_59",
+          "simple_python_89",
+          "simple_python_291",
+          "simple_python_68",
+          "simple_python_9",
+          "simple_python_196",
+          "simple_python_80",
+          "simple_python_51",
+          "simple_python_20"
+        ],
+        "screen_ids": [
+          "simple_python_136",
+          "simple_python_120",
+          "simple_python_392"
+        ]
+      },
+      "multiple": {
+        "source_path": "berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_multiple.json",
+        "source_sha256": "aef168155ebd74b7ac2401198b201343bc7d16d7a3d7e0d4e6d8ee82c6969b2a",
+        "dev_ids": [
+          "multiple_117",
+          "multiple_139",
+          "multiple_102",
+          "multiple_48",
+          "multiple_147"
+        ],
+        "test_ids": [
+          "multiple_190",
+          "multiple_85",
+          "multiple_79",
+          "multiple_138",
+          "multiple_196",
+          "multiple_98",
+          "multiple_160",
+          "multiple_55",
+          "multiple_134",
+          "multiple_197"
+        ],
+        "screen_ids": [
+          "multiple_117",
+          "multiple_139",
+          "multiple_102"
+        ]
+      },
+      "parallel": {
+        "source_path": "berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_parallel.json",
+        "source_sha256": "19f51a82eff42e5d62541aa500115a056eb78f437c2ba1f10415fd7c8e5dda84",
+        "dev_ids": [
+          "parallel_177",
+          "parallel_48",
+          "parallel_118",
+          "parallel_108",
+          "parallel_81"
+        ],
+        "test_ids": [
+          "parallel_74",
+          "parallel_144",
+          "parallel_22",
+          "parallel_198",
+          "parallel_129",
+          "parallel_156",
+          "parallel_104",
+          "parallel_87",
+          "parallel_155",
+          "parallel_134"
+        ],
+        "screen_ids": [
+          "parallel_177",
+          "parallel_48",
+          "parallel_118"
+        ]
+      },
+      "irrelevance": {
+        "source_path": "berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_irrelevance.json",
+        "source_sha256": "2b6ed4c2e992cdcf5f1678a701851f944bef7550ee026ed1ddb89efed5be01a6",
+        "dev_ids": [
+          "irrelevance_133",
+          "irrelevance_160",
+          "irrelevance_171",
+          "irrelevance_146",
+          "irrelevance_2"
+        ],
+        "test_ids": [
+          "irrelevance_145",
+          "irrelevance_226",
+          "irrelevance_15",
+          "irrelevance_115",
+          "irrelevance_126",
+          "irrelevance_188",
+          "irrelevance_191",
+          "irrelevance_210",
+          "irrelevance_135",
+          "irrelevance_224"
+        ],
+        "screen_ids": [
+          "irrelevance_133",
+          "irrelevance_160",
+          "irrelevance_171"
+        ]
+      }
+    }
+  },
+  "browsecomp_plus": {
+    "repository": "texttron/BrowseComp-Plus",
+    "source_path": "topics-qrels/qrel_evidence.txt",
+    "source_sha256": "a6f594975be57339de9e4e9f67f13c044f647feda77c0b84c45a1581e3041bd1",
+    "source_question_count": 830,
+    "dev_ids": [
+      "314",
+      "50",
+      "105",
+      "506",
+      "527",
+      "486",
+      "301",
+      "685",
+      "1260",
+      "627"
+    ],
+    "test_ids": [
+      "408",
+      "895",
+      "1198",
+      "380",
+      "500",
+      "1110",
+      "219",
+      "1209",
+      "768",
+      "679",
+      "946",
+      "156",
+      "270",
+      "413",
+      "1052",
+      "1247",
+      "835",
+      "353",
+      "823",
+      "342",
+      "822",
+      "1068",
+      "1225",
+      "1078",
+      "279",
+      "1065",
+      "754",
+      "320",
+      "487",
+      "119",
+      "576",
+      "1204",
+      "972",
+      "231",
+      "59",
+      "854",
+      "996",
+      "1025",
+      "134",
+      "798"
+    ],
+    "scope": "Custom 40-question test slice. Retrieve against the full pinned corpus."
+  },
+  "bfcl_v4_memory": {
+    "source_path": "berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_memory.json",
+    "source_sha256": "40fc21d4528af53c6b44204def89e81515d0101654229e2c2e82bbf5f047b14f",
+    "backend": "memory_kv",
+    "scope": "Finalists and teacher. Five complete prerequisite scenarios, eight scored queries per scenario.",
+    "development_policy": "Use separate synthetic memory diagnostics for selection. All five BFCL Memory scenarios are final-test-only.",
+    "resampling_unit": "scenario, five clusters",
+    "scenarios": {
+      "customer": {
+        "test_ids": [
+          "memory_18-customer-18",
+          "memory_4-customer-4",
+          "memory_13-customer-13",
+          "memory_2-customer-2",
+          "memory_3-customer-3",
+          "memory_25-customer-25",
+          "memory_0-customer-0",
+          "memory_11-customer-11"
+        ],
+        "prerequisite_path": "berkeley-function-call-leaderboard/bfcl_eval/data/memory_prereq_conversation/memory_customer.json",
+        "prerequisite_sha256": "806ac91e558e3d933e526ecc0c286e417657f76a3c9b9073eef830a532eb4eb2",
+        "prerequisite_ids": [
+          "memory_prereq_0-customer-0",
+          "memory_prereq_1-customer-1",
+          "memory_prereq_2-customer-2",
+          "memory_prereq_3-customer-3",
+          "memory_prereq_4-customer-4",
+          "memory_prereq_5-customer-5",
+          "memory_prereq_6-customer-6",
+          "memory_prereq_7-customer-7",
+          "memory_prereq_8-customer-8",
+          "memory_prereq_9-customer-9"
+        ]
+      },
+      "finance": {
+        "test_ids": [
+          "memory_59-finance-4",
+          "memory_72-finance-17",
+          "memory_63-finance-8",
+          "memory_67-finance-12",
+          "memory_79-finance-24",
+          "memory_74-finance-19",
+          "memory_58-finance-3",
+          "memory_70-finance-15"
+        ],
+        "prerequisite_path": "berkeley-function-call-leaderboard/bfcl_eval/data/memory_prereq_conversation/memory_finance.json",
+        "prerequisite_sha256": "3cef1f235667f479b8f45c7082247454b2129ee88fe4fbcdbc53fd2cdf495b75",
+        "prerequisite_ids": [
+          "memory_prereq_15-finance-0",
+          "memory_prereq_16-finance-1",
+          "memory_prereq_17-finance-2",
+          "memory_prereq_18-finance-3",
+          "memory_prereq_19-finance-4",
+          "memory_prereq_20-finance-5",
+          "memory_prereq_21-finance-6"
+        ]
+      },
+      "healthcare": {
+        "test_ids": [
+          "memory_45-healthcare-15",
+          "memory_30-healthcare-0",
+          "memory_52-healthcare-22",
+          "memory_50-healthcare-20",
+          "memory_41-healthcare-11",
+          "memory_35-healthcare-5",
+          "memory_46-healthcare-16",
+          "memory_48-healthcare-18"
+        ],
+        "prerequisite_path": "berkeley-function-call-leaderboard/bfcl_eval/data/memory_prereq_conversation/memory_healthcare.json",
+        "prerequisite_sha256": "56e7bd7b2e7c01efe81f1e0be85149ea3886bb2d9cb59f90e9d9e27b91f4604d",
+        "prerequisite_ids": [
+          "memory_prereq_10-healthcare-0",
+          "memory_prereq_11-healthcare-1",
+          "memory_prereq_12-healthcare-2",
+          "memory_prereq_13-healthcare-3",
+          "memory_prereq_14-healthcare-4"
+        ]
+      },
+      "notetaker": {
+        "test_ids": [
+          "memory_146-notetaker-16",
+          "memory_143-notetaker-13",
+          "memory_132-notetaker-2",
+          "memory_138-notetaker-8",
+          "memory_147-notetaker-17",
+          "memory_144-notetaker-14",
+          "memory_142-notetaker-12",
+          "memory_136-notetaker-6"
+        ],
+        "prerequisite_path": "berkeley-function-call-leaderboard/bfcl_eval/data/memory_prereq_conversation/memory_notetaker.json",
+        "prerequisite_sha256": "07f3239ef2e9e1421901f05d3c8192469fa129324e124a47bcb35ff9c7785c91",
+        "prerequisite_ids": [
+          "memory_prereq_32-notetaker-0",
+          "memory_prereq_33-notetaker-1",
+          "memory_prereq_34-notetaker-2",
+          "memory_prereq_35-notetaker-3",
+          "memory_prereq_36-notetaker-4"
+        ]
+      },
+      "student": {
+        "test_ids": [
+          "memory_94-student-14",
+          "memory_107-student-27",
+          "memory_95-student-15",
+          "memory_123-student-43",
+          "memory_92-student-12",
+          "memory_97-student-17",
+          "memory_124-student-44",
+          "memory_82-student-2"
+        ],
+        "prerequisite_path": "berkeley-function-call-leaderboard/bfcl_eval/data/memory_prereq_conversation/memory_student.json",
+        "prerequisite_sha256": "e2d6c32e9e2671c61f682e845dcdafd9eee7c9f3e2d5da1615d3afd2aeecf2f0",
+        "prerequisite_ids": [
+          "memory_prereq_22-student-0",
+          "memory_prereq_23-student-1",
+          "memory_prereq_24-student-2",
+          "memory_prereq_25-student-3",
+          "memory_prereq_26-student-4",
+          "memory_prereq_27-student-5",
+          "memory_prereq_28-student-6",
+          "memory_prereq_29-student-7",
+          "memory_prereq_30-student-8",
+          "memory_prereq_31-student-9"
+        ]
+      }
+    }
+  }
+}
