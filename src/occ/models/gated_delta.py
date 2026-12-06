@@ -87,6 +87,7 @@ VARIANTS = {
     "tri6_lag": ("lag", 6, 1, "W"),
     "tri3": ("lag", 3, 0, "W"),
     "stack3_lag": ("lag", 1, 0, "W"),
+    "stack3_half": ("conv", 1, 0, "W"),
 }
 
 

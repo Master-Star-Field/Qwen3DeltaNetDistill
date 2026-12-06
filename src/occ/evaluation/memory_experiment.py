@@ -21,6 +21,7 @@ from occ.models.gated_delta import VARIANTS, MemoryLayers, rms
 
 INPUT = 384
 BUDGET = 5_000_000
+MODEL_BUDGETS = {"stack3_half": BUDGET // 2}
 TASKS = {
     "mqar": (8, 0, [(12, 0), (32, 0)]),
     "overwrite": (12, 4, [(32, 8)]),
@@ -34,9 +35,12 @@ class MemoryModel(nn.Module):
         super().__init__()
         depth = 3 if variant.startswith("stack3") else 1
         width = 22 if depth == 3 else 64
+        if variant == "stack3_half":
+            width //= 2
         conv = VARIANTS[variant][0].startswith("conv")
         fixed = depth * (2 + (7 * width if conv else 0))
-        hidden = round((BUDGET - fixed) / (INPUT + VOCAB + depth * (5 * width + 2)))
+        budget = MODEL_BUDGETS.get(variant, BUDGET)
+        hidden = round((budget - fixed) / (INPUT + VOCAB + depth * (5 * width + 2)))
         self.input = nn.Linear(INPUT, hidden, bias=False)
         self.core = MemoryLayers(variant, hidden, width)
         self.output = nn.Linear(hidden, VOCAB, bias=False)
@@ -76,7 +80,7 @@ def run(args, variant, task, seed, features, comet):
     rng = random.Random(seed)
     model = MemoryModel(variant).to(args.device)
     params = sum(p.numel() for p in model.parameters())
-    assert abs(params - BUDGET) <= 500
+    assert abs(params - MODEL_BUDGETS.get(variant, BUDGET)) <= 500
     opt = torch.optim.Adam(model.parameters(), lr=args.lr, betas=(0.9, 0.99))
     setting = TASKS.get(task)
     for step in range(args.steps):
@@ -138,7 +142,12 @@ def run(args, variant, task, seed, features, comet):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--models", nargs="+", choices=list(VARIANTS), default=list(VARIANTS))
+    parser.add_argument(
+        "--models",
+        nargs="+",
+        choices=list(VARIANTS),
+        default=[variant for variant in VARIANTS if variant not in MODEL_BUDGETS],
+    )
     parser.add_argument(
         "--tasks", nargs="+", choices=[*TASKS, "squad", "hotpot"], default=[*TASKS, "squad"]
     )
