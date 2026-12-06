@@ -25,7 +25,7 @@ results/*
 .ipynb_checkpoints/
 
 # Distillation downloads, checkpoints and runtime artifacts.
-artifacts/
+/artifacts/
 .venv-distill/
 vendor/
 checkpoints/
