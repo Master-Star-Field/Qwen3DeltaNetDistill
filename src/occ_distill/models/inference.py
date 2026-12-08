@@ -15,6 +15,7 @@ from occ_distill.models.blocks import (
     masks_and_rope,
 )
 from occ_distill.runtime.events import ROOT
+from occ_distill.models.full_width import FullWidthDecoder, selected_variant
 
 
 def load_variant(checkpoint, group_id):
@@ -22,6 +23,22 @@ def load_variant(checkpoint, group_id):
     folder = Path(checkpoint)
     choices = json.loads((folder / "channel-selection.json").read_text())
     saved = torch.load(folder / "training.pt", map_location="cpu", mmap=True, weights_only=True)
+
+    variant = selected_variant(choices)
+    if variant is not None:
+        idx = 4 * group_id
+        block = FullWidthDecoder(model.layers[idx], variant)
+        prefix = f"{group_id}.0."
+        block.load_state_dict(
+            {
+                key[len(prefix) :]: value
+                for key, value in saved["groups"].items()
+                if key.startswith(prefix)
+            }
+        )
+        model.layers[idx] = block.eval().requires_grad_(False)
+        model.layers = torch.nn.ModuleList([*model.layers[: idx + 1], *model.layers[idx + 3 :]])
+        return model
 
     for within in range(3):
         idx = 4 * group_id + within
@@ -45,6 +62,30 @@ def load_variant(checkpoint, group_id):
         block.eval().requires_grad_(False)
         model.layers[idx] = block
 
+    return model
+
+
+def full_network_groups(teacher, checkpoint):
+    folder = Path(checkpoint)
+    choices = json.loads((folder / "channel-selection.json").read_text())
+    variant = selected_variant(choices)
+    if variant is None:
+        raise ValueError("Full-network recovery requires full-width replacement blocks")
+    saved = torch.load(folder / "training.pt", map_location="cpu", mmap=True, weights_only=True)
+    groups = torch.nn.ModuleList(
+        torch.nn.ModuleList([FullWidthDecoder(teacher.layers[4 * group], variant)])
+        for group in range(8)
+    )
+    groups.load_state_dict(saved["groups"], strict=True)
+    return groups, variant
+
+
+def load_full_network(root, checkpoint):
+    model, _ = load_teacher(root)
+    groups, _ = full_network_groups(model, checkpoint)
+    model.layers = torch.nn.ModuleList(
+        layer for g, group in enumerate(groups) for layer in (group[0], model.layers[4 * g + 3])
+    )
     return model
 
 

@@ -230,6 +230,9 @@ def prepare():
     seen = set()
     output = defaultdict(list)
 
+    calibration_tokens = protocol["placement_plan"]["architecture"][
+        "initialization_calibration_tokens"
+    ]
     for component, item in enumerate(protocol["training"]["mixture"]):
         name = f"{item['dataset'].split('/')[-1]}--{item['split']}"
         path = ROOT / "data/raw" / f"{name}.jsonl"
@@ -347,9 +350,10 @@ def prepare():
             assert remaining == 0
 
         train = [row for row in output["train"] if row["component"] == component]
-        output["calibration"].extend(
-            take_quota(train, round(32000 * item["weight"]), "calibration")
-        )
+        if calibration_tokens:
+            output["calibration"].extend(
+                take_quota(train, round(calibration_tokens * item["weight"]), "calibration")
+            )
         output["prediction"].extend(
             take_quota(train, item["prediction_matching_token_quota"], "prediction_subset")
         )

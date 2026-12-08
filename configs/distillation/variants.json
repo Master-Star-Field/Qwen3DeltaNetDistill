@@ -1,0 +1,38 @@
+{
+  "sparse6": {
+    "address_rows": 141,
+    "chunks_tokens": 2048
+  },
+  "tri6": {
+    "address_rows": 765,
+    "chunks_tokens": 2048
+  },
+  "tri_stackbytes": {
+    "address_rows": 510,
+    "chunks_tokens": 2048
+  },
+  "wrr": {
+    "address_rows": 767,
+    "chunks_tokens": 16
+  },
+  "ww": {
+    "address_rows": 765,
+    "chunks_tokens": 16
+  },
+  "wwr": {
+    "address_rows": 765,
+    "chunks_tokens": 16
+  },
+  "sparse_lag": {
+    "address_rows": 143,
+    "chunks_tokens": 2048
+  },
+  "tri6_lag": {
+    "address_rows": 767,
+    "chunks_tokens": 2048
+  },
+  "tri3": {
+    "address_rows": 384,
+    "chunks_tokens": 2048
+  }
+}

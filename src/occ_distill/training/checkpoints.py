@@ -39,17 +39,26 @@ def save_checkpoint(groups, optimizers, name, progress, milestone=False):
 
     temporary.mkdir(exist_ok=True)
     started = time.monotonic()
+    protocol_path = CONFIG_ROOT / "training.json"
+    storage = json.loads(protocol_path.read_text(encoding="utf-8")).get("checkpoint_storage", {})
+    latest = root / "latest.json"
+    previous = json.loads(latest.read_text()).get("path") if latest.exists() else None
+    separate_optimizer = storage.get("optimizer") == "latest-only"
+    optimizer_state = (
+        [cpu_tree(optimizer.state_dict()) for optimizer in optimizers] if optimizers else None
+    )
+    if separate_optimizer and optimizer_state:
+        torch.save(optimizer_state, temporary / "optimizer.pt")
     payload = {
         "groups": cpu_tree(groups.state_dict()),
         "progress": progress,
-        "optimizers": [cpu_tree(optimizer.state_dict()) for optimizer in optimizers]
-        if optimizers
-        else None,
+        "optimizers": None if separate_optimizer else optimizer_state,
+        "optimizer_external": bool(separate_optimizer and optimizer_state),
         "rng": torch.get_rng_state(),
         "cuda_rng": torch.cuda.get_rng_state(),
     }
     torch.save(payload, temporary / "training.pt")
-    del payload
+    del payload, optimizer_state
     from occ_distill.runtime.io import sha256
 
     weights_sha256 = sha256(temporary / "training.pt")
@@ -61,6 +70,9 @@ def save_checkpoint(groups, optimizers, name, progress, milestone=False):
         "training_sha256": weights_sha256,
         "protocol_sha256": hashlib.sha256((CONFIG_ROOT / "training.json").read_bytes()).hexdigest(),
     }
+
+    if (temporary / "optimizer.pt").exists():
+        provenance["optimizer_sha256"] = sha256(temporary / "optimizer.pt")
 
     for source in [
         CONFIG_ROOT / "training.json",
@@ -82,7 +94,9 @@ def save_checkpoint(groups, optimizers, name, progress, milestone=False):
         (temporary / "BACKUP").touch()
 
     temporary.rename(destination)
-    atomic_json(root / "latest.json", {"path": destination.name, **provenance})
+    atomic_json(latest, {"path": destination.name, **provenance})
+    if separate_optimizer and previous and Path(previous).name == previous and previous != name:
+        (root / previous / "optimizer.pt").unlink(missing_ok=True)
     emit(
         "checkpoint",
         message=f"Saved {name}",

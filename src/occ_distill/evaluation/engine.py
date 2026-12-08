@@ -1,6 +1,7 @@
 """BF16 OCC inference with static attention caches and fused recurrent decoding."""
 
 import gc
+import json
 import math
 import types
 
@@ -9,7 +10,9 @@ import torch.nn.functional as F
 from fla.ops.gated_delta_rule import chunk_gated_delta_rule, fused_recurrent_gated_delta_rule
 
 from occ_distill.models.blocks import load_teacher, block_forward
-from occ_distill.models.inference import load_variant
+from occ_distill.runtime.paths import CONFIG_ROOT
+from occ_distill.models.inference import load_variant, load_full_network
+from occ_distill.models.full_width import FullWidthDecoder
 
 
 class InferenceState:
@@ -22,9 +25,14 @@ class InferenceState:
         self.offset = 0
         self.decode = False
 
-        for i, block in enumerate(model.layers):
-            if block.block_type == "linear_attention":
+        for block in model.layers:
+            if isinstance(block, FullWidthDecoder):
+                self.recurrent[block.layer_idx], self.conv[block.layer_idx] = block.allocate_state(
+                    batch, "cuda", torch.float32
+                )
+            elif block.block_type == "linear_attention":
                 m = block.linear_attn
+                i = m.layer_idx
                 self.recurrent[i] = torch.zeros(
                     batch,
                     m.num_v_heads,
@@ -39,7 +47,7 @@ class InferenceState:
             else:
                 m = block.self_attn
                 shape = (batch, m.config.num_key_value_heads, capacity, m.head_dim)
-                self.kv[i] = tuple(
+                self.kv[m.layer_idx] = tuple(
                     torch.zeros(shape, device="cuda", dtype=torch.bfloat16) for _ in range(2)
                 )
 
@@ -128,17 +136,45 @@ def inference_gdn(self, hidden_states, cache, attention_mask=None, **kwargs):
     return self.out_proj(features)
 
 
+def drop_group(model, group):
+    """Delete one three-block GDN group while preserving original cache layer indices."""
+    if group not in range(8):
+        raise ValueError(f"Unknown Gated DeltaNet group: {group}")
+    start = 4 * group
+    blocks = model.layers[start : start + 3]
+    if len(blocks) != 3 or any(block.block_type != "linear_attention" for block in blocks):
+        raise ValueError(f"Group {group} does not contain three Gated DeltaNet layers")
+    model.layers = torch.nn.ModuleList([*model.layers[:start], *model.layers[start + 3 :]])
+
+
 class Engine:
-    def __init__(self, root, group=None, checkpoint=None):
-        self.model = load_teacher(root)[0] if group is None else load_variant(checkpoint, group)
+    def __init__(self, root, group=None, checkpoint=None, *, remove_group=False):
+        protocol = json.loads((CONFIG_ROOT / "training.json").read_text(encoding="utf-8"))
+        self.prefill_tokens = protocol.get("execution", {}).get("evaluation_prefill_tokens", 2048)
+        if group == "Full":
+            self.model = load_full_network(root, checkpoint)
+        elif group is None or remove_group:
+            self.model = load_teacher(root)[0]
+            if group is not None:
+                drop_group(self.model, group)
+        else:
+            self.model = load_variant(checkpoint, group)
         rotary = {name: value.clone() for name, value in self.model.rotary_emb.named_buffers()}
+        addresses = [
+            (block.address, dict(block.address.named_buffers()))
+            for block in self.model.layers
+            if isinstance(block, FullWidthDecoder)
+        ]
         self.model.to(dtype=torch.bfloat16).eval().requires_grad_(False)
+        for address, buffers in addresses:
+            for name, value in buffers.items():
+                setattr(address, name, value)
 
         for name, value in rotary.items():
             setattr(self.model.rotary_emb, name, value)
 
         for block in self.model.layers:
-            if block.block_type == "linear_attention":
+            if block.block_type == "linear_attention" and not isinstance(block, FullWidthDecoder):
                 block.linear_attn.forward = types.MethodType(inference_gdn, block.linear_attn)
 
         self.state = None
@@ -184,7 +220,8 @@ class Engine:
         return F.linear(hidden[:, -1], self.model.embed_tokens.weight)
 
     @torch.inference_mode()
-    def prefill(self, prompts, max_new, pad_id, chunk=2048):
+    def prefill(self, prompts, max_new, pad_id, chunk=None):
+        chunk = self.prefill_tokens if chunk is None else chunk
         lengths = [len(x) for x in prompts]
         width = max(lengths)
         capacity = math.ceil((width + max_new) / 2048) * 2048

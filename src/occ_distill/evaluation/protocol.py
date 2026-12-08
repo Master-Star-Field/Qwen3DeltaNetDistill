@@ -42,11 +42,14 @@ def suite_complete(output, model, suite):
     return True
 
 
-def require_all_scores(output):
+NON_AGENT_SUITES = ("tiny", "ruler")
+
+
+def require_all_scores(output, suites=SUITE_RESULTS, models=MODELS):
     pending = [
         f"{model}/{suite}"
-        for suite in SUITE_RESULTS
-        for model in MODELS
+        for suite in suites
+        for model in models
         if not suite_complete(output, model, suite)
     ]
 

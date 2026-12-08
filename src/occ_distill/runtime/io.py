@@ -1,6 +1,8 @@
 """Atomic, thread-safe JSON publication and streaming file hashes."""
 
+import os
 import json
+import time
 import uuid
 import hashlib
 from pathlib import Path
@@ -23,7 +25,14 @@ def atomic_json(path, value):
 
     try:
         temporary.write_text(json.dumps(value, indent=2, allow_nan=False, default=serialize))
-        temporary.replace(path)
+        for attempt in range(8):
+            try:
+                temporary.replace(path)
+                break
+            except PermissionError:
+                if os.name != "nt" or attempt == 7:
+                    raise
+                time.sleep(0.002 * (attempt + 1))
     finally:
         temporary.unlink(missing_ok=True)
 

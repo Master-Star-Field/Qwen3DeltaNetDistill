@@ -12,6 +12,7 @@ from transformers import AutoTokenizer
 
 from occ_distill.runtime.io import atomic_json as atomic
 from occ_distill.runtime.events import ROOT
+from occ_distill.runtime.tracking import log
 from occ_distill.evaluation.engine import Engine
 
 OUTPUT = ROOT / "runs/evaluation"
@@ -82,13 +83,21 @@ def main():
     )
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--models", default="OCC,0")
+    parser.add_argument("--non-agent", action="store_true")
     args = parser.parse_args()
-    from occ_distill.evaluation.protocol import require_all_scores
+    from occ_distill.evaluation.protocol import SUITE_RESULTS, NON_AGENT_SUITES, require_all_scores
 
-    require_all_scores(OUTPUT)
+    models = args.models.split(",")
+    if set(models) - {"OCC", "0", "Full"}:
+        parser.error("Latency accepts OCC, group 0, and Full.")
+    evaluated_models = models if "Full" in models else None
 
-    if set(args.models.split(",")) - {"OCC", "0"}:
-        parser.error("The latency comparison uses OCC and group 0.")
+    if evaluated_models is not None:
+        require_all_scores(OUTPUT, NON_AGENT_SUITES if args.non_agent else SUITE_RESULTS, models)
+    elif args.non_agent:
+        require_all_scores(OUTPUT, NON_AGENT_SUITES)
+    else:
+        require_all_scores(OUTPUT)
 
     if args.repeats < 1:
         parser.error("--repeats must be positive.")
@@ -106,7 +115,7 @@ def main():
     results["protocol"] = {
         "weights": "BF16",
         "recurrent_state": "FP32",
-        "runtime": "PyTorch SDPA, FLA, CUDA graphs for decode",
+        "runtime": "PyTorch SDPA, native FLA GDN, replacement FP32 state, CUDA graphs for decode",
         "warmup": "One complete prefill, graph capture, eight decode steps per configuration",
         "timing": (
             "Synchronized wall time. TTFT includes tensor preparation, prefill "
@@ -123,8 +132,8 @@ def main():
     completed = {(r["model"], r["batch"], r["prompt_tokens"]) for r in results["rows"]}
 
     for selected_model in args.models.split(","):
-        group = None if selected_model == "OCC" else int(selected_model)
-        name = "OCC" if group is None else f"Group {group}"
+        group = {"OCC": None, "0": 0, "Full": "Full"}[selected_model]
+        name = "Group 0" if selected_model == "0" else selected_model
         stable = {r["prompt_tokens"] for r in results["stability"] if r["model"] == name}
 
         if (
@@ -162,6 +171,7 @@ def main():
                 )
                 results["rows"].append(row)
                 atomic(path, results)
+                log({**row, "kind": f"latency/{name}/{batch}x{length}"})
                 print(
                     json.dumps({k: v for k, v in row.items() if not k.endswith("samples_ms")}),
                     flush=True,
@@ -175,6 +185,7 @@ def main():
             measured = measure(engine, [pool[:length]], tokenizer, 2048, 1)
             results["stability"].append(dict(model=name, batch=1, prompt_tokens=length, **measured))
             atomic(path, results)
+            log({**measured, "kind": f"latency/stability/{name}/{length}"})
 
         del engine
         gc.collect()

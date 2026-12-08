@@ -17,13 +17,14 @@ STAGES = {
     "train": ("training.reconstruction", "main", ["--local-only"]),
     "match-predictions": ("training.reconstruction", "main", ["--prediction-only"]),
     "evaluate": ("evaluation.run", "main", []),
+    "recover-network": ("training.network", "main", []),
     "latency": ("evaluation.latency", "main", []),
     "generate": ("models.inference", "main", []),
     "tracker": ("web.server", "main", []),
     "backup": ("artifacts.backup", "main", []),
     "verify-environment": ("runtime.environment", "main", []),
 }
-EXPERIMENTS = {"initialize", "train", "match-predictions", "evaluate", "latency"}
+EXPERIMENTS = {"initialize", "train", "match-predictions", "evaluate", "latency", "recover-network"}
 
 
 class Tee:
@@ -58,7 +59,7 @@ def main():
     )
     args = parser.parse_args()
 
-    if args.stage in {"fetch", "prepare-data", "prepare-eval", "verify-environment"}:
+    if args.stage in {"fetch", "prepare-data", "verify-environment"}:
         stage_parser = argparse.ArgumentParser(prog=f"occ-distill {args.stage}")
         stage_parser.parse_args(args.arguments)
 

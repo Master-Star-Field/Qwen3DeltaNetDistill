@@ -129,10 +129,14 @@ def main():
     parser.add_argument(
         "--ruler-essays", type=Path, help="Restore PaulGrahamEssays.json from a recorded run."
     )
+    parser.add_argument("--non-agent", action="store_true")
     args = parser.parse_args()
+    repos = REPOSITORIES
+    if args.non_agent:
+        repos = {name: repo for name, repo in repos.items() if name in {"RULER", "tinyBenchmarks"}}
     lock = json.loads((CONFIG_ROOT / "sources.lock.json").read_text())
 
-    for name, repository in REPOSITORIES.items():
+    for name, repository in repos.items():
         revision = lock["github"][repository]["revision"]
         checkout(repository, revision, VENDOR_ROOT / name)
 
@@ -159,9 +163,7 @@ def main():
         raise ValueError("The RULER essay corpus is empty.")
 
     manifest = {
-        "repositories": {
-            name: lock["github"][repo]["revision"] for name, repo in REPOSITORIES.items()
-        },
+        "repositories": {name: lock["github"][repo]["revision"] for name, repo in repos.items()},
         "ruler_assets": {path.name: sha256(path) for path in [words, essays]},
         "essay_source": detail,
     }

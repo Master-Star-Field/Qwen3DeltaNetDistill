@@ -37,17 +37,26 @@ def fold(x: Tensor, rows: int) -> Tensor:
 
 
 class Address(nn.Module):
-    def __init__(self, width: int, role: int, rows: int, sparse: bool = False):
+    def __init__(
+        self,
+        width: int,
+        role: int,
+        rows: int,
+        sparse: bool = False,
+        bank_grid: tuple[int, int] = (3, 4),
+    ):
         super().__init__()
         self.width, self.role, self.rows = width, role, rows
         self.sparse = sparse
         if sparse:
+            bank_a, bank_b = bank_grid
             rng = np.random.default_rng(71539)
             a, b, c = [np.linalg.qr(rng.standard_normal((width, width)))[0] for _ in range(3)]
             self.register_buffer(
                 "banks",
                 torch.tensor(
-                    (a[:, :3, None] + b[:, None, :4]).reshape(width, 12), dtype=torch.float32
+                    (a[:, :bank_a, None] + b[:, None, :bank_b]).reshape(width, bank_a * bank_b),
+                    dtype=torch.float32,
                 ),
             )
             self.register_buffer("inner", torch.tensor(c[:, :3], dtype=torch.float32))
@@ -56,7 +65,7 @@ class Address(nn.Module):
         if self.sparse:
             scores = (x @ self.banks * math.sqrt(self.width / 2)).topk(2, dim=-1)
             weights = (scores.values - scores.values[..., :1]).exp()
-            base = x.new_zeros((*x.shape[:-1], 12)).scatter(
+            base = x.new_zeros((*x.shape[:-1], self.banks.shape[-1])).scatter(
                 -1, scores.indices, normalize(weights, 0)
             )
             features = x @ self.inner

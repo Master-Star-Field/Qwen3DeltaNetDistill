@@ -189,10 +189,20 @@ def prepare_tiny():
 
 
 def main():
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--non-agent", action="store_true")
+    args = parser.parse_args()
+    tasks = [prepare_ruler, prepare_tiny]
+    assets = ["tiny-manifest.json"]
+    if not args.non_agent:
+        tasks.append(prepare_search)
+        assets.extend(["browsecomp.json", "search-config.json"])
     DEST.mkdir(parents=True, exist_ok=True)
 
     with ThreadPoolExecutor(max_workers=3) as pool:
-        results = [pool.submit(fn) for fn in [prepare_ruler, prepare_search, prepare_tiny]]
+        results = [pool.submit(fn) for fn in tasks]
 
         for future in results:
             future.result()
@@ -208,8 +218,7 @@ def main():
                 "ruler_hashes": hashes,
                 "complete": True,
                 "assets_sha256": {
-                    name: hashlib.sha256((DEST / name).read_bytes()).hexdigest()
-                    for name in ["tiny-manifest.json", "browsecomp.json", "search-config.json"]
+                    name: hashlib.sha256((DEST / name).read_bytes()).hexdigest() for name in assets
                 },
                 "vendor_manifest": json.loads((ROOT / "runs/vendor-manifest.json").read_text()),
             },

@@ -19,7 +19,9 @@ from occ_distill.models.blocks import (
     group_forward,
     masks_and_rope,
 )
+from occ_distill.runtime.paths import CONFIG_ROOT
 from occ_distill.runtime.events import ROOT, emit, status, atomic_json
+from occ_distill.models.full_width import ARCHITECTURE_ID, FullWidthDecoder, selected_variant
 from occ_distill.training.initialize import initialize
 from occ_distill.training.checkpoints import save_checkpoint
 
@@ -41,6 +43,13 @@ def optimizer_for(group):
 
 def restore_groups(teacher, config, selection_path=None):
     selections = json.loads((selection_path or ROOT / "runs/channel-selection.json").read_text())
+    variant = selected_variant(selections)
+    if variant is not None:
+        return nn.ModuleList(
+            nn.ModuleList([FullWidthDecoder(teacher.layers[4 * group], variant)])
+            for group in range(8)
+        )
+
     groups = nn.ModuleList()
 
     for group in range(8):
@@ -64,7 +73,7 @@ def restore_groups(teacher, config, selection_path=None):
     return groups
 
 
-def local_batch(teacher, groups, records, pad_id, training=True):
+def local_batch(teacher, groups, records, pad_id, training=True, update_tokens=None):
     ids, lengths, _ = batch_tensors(records, pad_id)
     count = int(lengths.sum())
     teacher_state = State()
@@ -72,10 +81,11 @@ def local_batch(teacher, groups, records, pad_id, training=True):
     errors = torch.zeros(8, device="cuda", dtype=torch.float64)
     changes = torch.zeros_like(errors)
 
-    for offset in range(0, ids.shape[1], 2048):
+    chunk = getattr(groups[0][0], "training_chunk_tokens", 2048)
+    for offset in range(0, ids.shape[1], chunk):
         with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
             hidden, valid, attention, rope = masks_and_rope(
-                teacher, ids[:, offset : offset + 2048], lengths, offset
+                teacher, ids[:, offset : offset + chunk], lengths, offset
             )
 
         for group in range(8):
@@ -100,7 +110,7 @@ def local_batch(teacher, groups, records, pad_id, training=True):
             with torch.set_grad_enabled(training), torch.autocast("cuda", dtype=torch.bfloat16):
                 prediction = group_forward(groups[group], entry, states[group], valid)
                 squared = ((prediction.float() - target.float()).square() * valid[..., None]).sum()
-                loss = squared / (count * 2560)
+                loss = squared / ((update_tokens or count) * 2560)
 
             errors[group] += squared.detach().double()
 
@@ -122,6 +132,13 @@ def local_batch(teacher, groups, records, pad_id, training=True):
     return errors, changes, normalizers, count
 
 
+def micro_batches(records):
+    protocol = json.loads((CONFIG_ROOT / "training.json").read_text(encoding="utf-8"))
+    size = protocol.get("execution", {}).get("training_microbatch_conversations", len(records))
+    for offset in range(0, len(records), size):
+        yield records[offset : offset + size]
+
+
 @torch.no_grad()
 def validate(teacher, groups, pad_id, tag):
     status("Validating hidden reconstruction", message=tag)
@@ -129,9 +146,10 @@ def validate(teacher, groups, pad_id, tag):
     changes = torch.zeros_like(errors)
 
     for batch in make_batches(load_records("validation")):
-        e, c, _, _ = local_batch(teacher, groups, batch, pad_id, training=False)
-        errors += e
-        changes += c
+        for microbatch in micro_batches(batch):
+            e, c, _, _ = local_batch(teacher, groups, microbatch, pad_id, training=False)
+            errors += e
+            changes += c
 
     losses = (errors / changes.clamp_min(1e-8)).tolist()
     emit("validation", message=tag, losses=losses, tokens=128000)
@@ -162,7 +180,14 @@ def run_local(teacher, groups, optimizers, pad_id, progress):
             message=f"Update {batch_idx + 1}/{len(batches)} · all eight groups",
             tokens=tokens,
         )
-        errors, changes, norms, count = local_batch(teacher, groups, batch, pad_id)
+        count = sum(len(row["ids"]) for row in batch)
+        errors = torch.zeros(8, device="cuda", dtype=torch.float64)
+        changes = torch.zeros_like(errors)
+        for microbatch in micro_batches(batch):
+            e, c, _, _ = local_batch(teacher, groups, microbatch, pad_id, update_tokens=count)
+            errors += e
+            changes += c
+        norms = changes / (count * 2560)
         losses = (errors / changes.clamp_min(1e-8)).tolist()
         lr = learning_rate(tokens + count, 8000000, 2e-4)
         gradients = []
@@ -248,17 +273,32 @@ def main():
     if args.prediction_only and folder is None:
         parser.error("Prediction matching requires the completed reconstruction checkpoint.")
 
+    protocol = json.loads((CONFIG_ROOT / "training.json").read_text())
+    architecture = protocol["placement_plan"]["architecture"]
+    variant = architecture.get("variant") if architecture.get("id") == ARCHITECTURE_ID else None
     if folder is not None:
-        checkpoint = torch.load(folder / "training.pt", map_location="cpu", weights_only=True)
         choices = json.loads((folder / "channel-selection.json").read_text())
+        if variant != selected_variant(choices):
+            raise ValueError("Checkpoint architecture does not match the training protocol.")
+        checkpoint = torch.load(folder / "training.pt", map_location="cpu", weights_only=True)
         atomic_json(ROOT / "runs/channel-selection.json", choices)
         groups = restore_groups(teacher, config, folder / "channel-selection.json")
         groups.load_state_dict(checkpoint["groups"])
         optimizers = [optimizer_for(group) for group in groups]
 
-        if checkpoint["optimizers"]:
-            for optimizer, saved in zip(optimizers, checkpoint["optimizers"], strict=False):
+        saved_optimizers = checkpoint["optimizers"]
+        if checkpoint.get("optimizer_external"):
+            optimizer_path = folder / "optimizer.pt"
+            if not optimizer_path.exists():
+                raise FileNotFoundError(
+                    f"Optimizer state is only retained for the latest checkpoint: {folder}"
+                )
+            saved_optimizers = torch.load(optimizer_path, map_location="cpu", weights_only=True)
+
+        if saved_optimizers:
+            for optimizer, saved in zip(optimizers, saved_optimizers, strict=True):
                 optimizer.load_state_dict(saved)
+        del saved_optimizers
 
         progress = checkpoint["progress"]
         torch.set_rng_state(checkpoint["rng"])
@@ -266,7 +306,14 @@ def main():
         del checkpoint
         emit("resumed", message=str(folder), progress=progress)
     else:
-        groups = initialize(teacher, config)
+        if variant is not None:
+            atomic_json(
+                ROOT / "runs/channel-selection.json",
+                {"architecture": ARCHITECTURE_ID, "variant": variant},
+            )
+            groups = restore_groups(teacher, config)
+        else:
+            groups = initialize(teacher, config)
         optimizers = [optimizer_for(group) for group in groups]
         progress = {"phase": "local", "tokens": 0, "next_batch": 0}
         save_checkpoint(groups, None, "initialized", progress, milestone=True)

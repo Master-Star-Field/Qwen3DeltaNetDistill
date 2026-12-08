@@ -1,12 +1,12 @@
 {
-  "protocol_id": "occ-gdn-distillation-v4-shared-online",
+  "protocol_id": "occ-gdn-3to1-full-width-v1",
   "research_date": "2026-12-06",
-  "status": "Fixed OCC-4B experiment protocol implemented by occ_distill.",
+  "status": "OCC-4B 3-to-1 protocol; the worker resolves one single-block variant per job.",
   "revision_lock": "sources.lock.json",
   "evaluation_ids": "evaluation_subsets.json",
   "scope": {
     "teacher": "occ-ai/OCC-4B",
-    "replacement": "Three native GDN decoder blocks with narrower key/value channels and FFNs",
+    "replacement": "One full-width multihead decoder block per group",
     "independent_placements": 8,
     "selector_methods": 0,
     "training_runs_per_placement": 1,
@@ -189,7 +189,7 @@
   },
   "recurrent_protocol": {
     "student_input": "All original teacher group-input vectors streamed directly in token order",
-    "student_initial_state": "Native zero recurrent and convolution buffers at each true conversation beginning",
+    "student_initial_state": "Zero FP32 recurrent memory and zero convolution or lag history per conversation",
     "chunks_tokens": 2048,
     "state_between_chunks": "Carry numerical state and detach backward history",
     "optimizer_step": "After complete conversation minibatch. Keep weights fixed through each replay.",
@@ -219,73 +219,53 @@
       6,
       7
     ],
-    "layers_replaced": "Original blocks 4g, 4g+1, 4g+2 are each replaced by a narrower block in the same position",
-    "replacement_initialization": "Structured channel/neuron pruning of each corresponding teacher block using fixed calibration statistics",
+    "layers_replaced": "Original blocks 4g, 4g+1, 4g+2 are replaced by one full-width block at 4g",
+    "replacement_initialization": "Copy full-width projections, norms and FFN from block 4g; initialize variant-specific retention as in main",
     "following_full_attention": "Original block 4g+3 remains",
     "other_weights": "Frozen original OCC weights",
     "reset_between_placements": "Eight independent parameter sets initialized from corresponding original teacher groups and trained in a shared schedule",
     "group_zero": "Included",
     "composition": "This experiment evaluates one replacement at a time",
-    "configuration_estimates": {
-      "original_group_parameters": 338771520,
-      "replacement_group_parameters": 157842816,
-      "parameters_saved_per_group": 180928704,
-      "original_group_state_mib_per_request": 6.0,
-      "replacement_group_state_mib_per_request": 1.5,
-      "fp32_recurrent_state_saved_mib_per_request": 4.5,
-      "replaced_group_parameter_fraction_removed": 0.5340729468640103,
-      "replaced_group_recurrent_fraction_removed": 0.75,
-      "scope": "Original parameter counts verified from pinned safetensors tensor shapes. Replacement counts follow the proposed dimensions, with tied token embeddings counted once. Text counts exclude vision and MTP modules. Eight-group composition is an architectural count, separate from the eight independent one-group experiments.",
-      "teacher_text_parameters": 4205751296,
-      "teacher_full_checkpoint_parameters": 4659865088,
-      "text_parameters_one_group_replaced": 4024822592,
-      "text_parameters_seven_groups_replaced": 2939250368,
-      "text_parameters_eight_groups_replaced": 2758321664,
-      "text_parameter_fraction_removed_all_eight": 0.3441548323070409
-    },
     "architecture": {
-      "depth": 3,
+      "depth": 1,
       "hidden_size": 2560,
       "key_heads": 16,
       "value_heads": 32,
-      "key_head_dim": 64,
-      "value_head_dim": 64,
-      "ffn_intermediate_size": 4096,
+      "key_head_dim": 128,
+      "value_head_dim": 128,
+      "ffn_intermediate_size": 9216,
       "state_dtype": "float32",
-      "initialization_calibration_tokens": 32000
+      "initialization_calibration_tokens": 0,
+      "id": "gdn-3to1-full-width-v1",
+      "address_rows": 384,
+      "variant": "tri3"
     },
     "initialization": {
-      "calibration_source": "Fixed 32000-token subset of the training corpus in the same 40/30/20/10 shares. Shared original-teacher statistics pass, followed by full training from fresh student states.",
-      "key_query_channels": "DRRQR of the joint Q/K feature matrix, per original key head, retain 64 common coordinate indices in its Q and K outputs. The two associated value heads use the corresponding reduced key axis.",
-      "value_channels": "For each value coordinate j, sum over heads h the score E[u_hj^2] * ||W_out[:,h,j]||_2^2, where u is the teacher gated-normalized readout immediately before W_out. Keep the top 64 coordinates, using the same coordinate subset across all value heads within that block.",
-      "value_coupling": "Slice V, Z/output-gate, convolution-V, shared per-head normalization weights and output projection consistently. Scalar per-head update gates remain.",
-      "ffn_neurons": "Rank i by E[a_i^2] * ||W_down[:,i]||_2^2 where a_i=SiLU(gate_i)*up_i. Retain 4096 neurons and slice up/gate rows and down columns consistently.",
-      "tie_break": "Ascending original coordinate index",
-      "permanent_artifacts": "Retained indices, source hashes and summary statistics",
-      "temporary_storage": "32K tokens of group inputs and teacher targets, approximately 8.55 GiB across eight groups. Reused for initialization.",
-      "inherited_parameters": "Copy corresponding teacher blocks. Preserve full-width residual norms and per-head scalar gates, decay and time-step parameters. Slice every retained channel coherently through all associated modules.",
-      "reconstruction": {
-        "matrices": [
-          "GDN output projection",
-          "FFN down projection"
+      "weights": "Copy full-width projections, norms and FFN from block 4g; initialize variant-specific retention as in main",
+      "source": "origin/main:src/occ/models/gated_delta.py",
+      "main_commit": "93e4548e433dfd8cac8783f017a9c129143e10b9",
+      "decay_and_write_bias": {
+        "conv": [
+          0.0,
+          -3.0
         ],
-        "objective": "min_D ||U(W0+D)-Y||_F^2 + lambda*||D||_F^2",
-        "solution": "Solve (U^T U + lambda I) D = U^T(Y-U W0), then W = W0 + D",
-        "lambda": "max(0.001 * trace(U^T U) / feature_width, 1e-8)",
-        "numerics": "At least FP32 sufficient statistics. Stable Cholesky or equivalent linear solve, no explicit inverse.",
-        "sequence": "Record teacher outputs t1, t2, t3 from the original three-block path on the calibration sequences. Fit narrow block 1 on group input x toward t1 and compute its actual output s1. Fit narrow block 2 on s1 toward t2 and compute s2. Fit narrow block 3 on s2 toward t3. Teacher targets stay fixed. Only output projection matrices are fitted during this initialization, then all retained replacement weights train jointly in local distillation.",
-        "gdn_features": "Replay narrow block recurrence from zero over each complete calibration history, using its current normalized keys/queries and gates. U is the actual gated-normalized readout before output projection.",
-        "gdn_target": "Original teacher post-GDN residual-stream vector minus current narrow block input",
-        "ffn_features": "Actual narrow SwiGLU activations after the fitted GDN projection and residual addition",
-        "ffn_target": "Original teacher complete block output minus current narrow post-GDN residual-stream vector",
-        "scope": "Fixed-feature regularized reconstruction per solve, followed by full local distillation",
-        "extra_trainable_parameters": 0
-      },
-      "verification": "Log calibration and fixed-validation reconstruction before and after compensation, retained-index consistency and finite solver residuals."
+        "lag": [
+          5.0,
+          0.4
+        ]
+      }
     }
   },
   "evaluation": {
     "settings": "evaluation.json",
-    "ids": "evaluation_subsets.json"
+    "ids": "evaluation_subsets.json",
+    "suites": [
+      "tiny",
+      "ruler"
+    ]
+  },
+  "checkpoint_storage": {
+    "optimizer": "latest-only",
+    "weights": "all-named-milestones"
   }
 }

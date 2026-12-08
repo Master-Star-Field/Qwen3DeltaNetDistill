@@ -7,7 +7,7 @@ from occ_distill.runtime.io import sha256, atomic_json
 from occ_distill.runtime.paths import ROOT, CONFIG_ROOT, PACKAGE_ROOT
 
 
-def record_evaluation(checkpoint, models):
+def record_evaluation(checkpoint, models, *, remove_group=False):
     from pathlib import Path
 
     destination = ROOT / "runs/evaluation/provenance.json"
@@ -21,7 +21,10 @@ def record_evaluation(checkpoint, models):
         "prepared_sha256": sha256(ROOT / "data/evaluation/prepared.json"),
     }
 
-    if any(model != "OCC" for model in models):
+    if remove_group:
+        identity["intervention"] = "drop-three-gdn-blocks"
+        identity["teacher_path_sha256"] = sha256(ROOT / "runs/model-path.txt")
+    elif any(model != "OCC" for model in models):
         identity["checkpoint_sha256"] = sha256(Path(checkpoint) / "training.pt")
 
     previous = json.loads(destination.read_text()) if destination.exists() else {}

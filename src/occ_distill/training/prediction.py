@@ -14,7 +14,7 @@ from occ_distill.models.blocks import (
 )
 from occ_distill.runtime.events import ROOT, emit, status, atomic_json
 from occ_distill.training.checkpoints import save_checkpoint
-from occ_distill.training.reconstruction import learning_rate
+from occ_distill.training.reconstruction import learning_rate, micro_batches
 
 
 def prediction_mask(assistant, lengths, offset, length):
@@ -59,7 +59,9 @@ def chunked_kl(
     return total, int(positions.numel())
 
 
-def prediction_batch(teacher, group, group_id, records, pad_id, training=True):
+def prediction_batch(
+    teacher, group, group_id, records, pad_id, training=True, update_positions=None
+):
     ids, lengths, assistant = batch_tensors(records, pad_id)
     eligible = int(prediction_mask(assistant, lengths, 0, ids.shape[1]).sum())
     teacher_state, hybrid_state = State(), State()
@@ -67,10 +69,11 @@ def prediction_batch(teacher, group, group_id, records, pad_id, training=True):
     scored = 0
     start = 4 * group_id
 
-    for offset in range(0, ids.shape[1], 2048):
+    chunk = getattr(group[0], "training_chunk_tokens", 2048)
+    for offset in range(0, ids.shape[1], chunk):
         with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
             hidden, valid, attention, rope = masks_and_rope(
-                teacher, ids[:, offset : offset + 2048], lengths, offset
+                teacher, ids[:, offset : offset + chunk], lengths, offset
             )
 
             for idx in range(start):
@@ -108,7 +111,7 @@ def prediction_batch(teacher, group, group_id, records, pad_id, training=True):
             student_hidden,
             teacher.embed_tokens.weight,
             mask,
-            eligible,
+            eligible if update_positions is None else update_positions,
             backward=training and has_targets,
         )
         total += loss
@@ -126,9 +129,12 @@ def validate_prediction(teacher, group, group_id, pad_id):
     loss, scored = 0.0, 0
 
     for batch in make_batches(load_records("validation"), max_batch=4):
-        value, count, _ = prediction_batch(teacher, group, group_id, batch, pad_id, training=False)
-        loss += value
-        scored += count
+        for microbatch in micro_batches(batch):
+            value, count, _ = prediction_batch(
+                teacher, group, group_id, microbatch, pad_id, training=False
+            )
+            loss += value
+            scored += count
 
     result = {
         "group": group_id,
@@ -161,9 +167,17 @@ def run_prediction(teacher, groups, optimizers, pad_id, progress):
                 group=group_id,
             )
             optimizer.zero_grad(set_to_none=True)
-            loss, scored, count = prediction_batch(
-                teacher, group, group_id, batches[batch_idx], pad_id
-            )
+            batch = batches[batch_idx]
+            eligible = sum(sum(record["assistant"][1:]) for record in batch)
+            loss, scored, count = 0.0, 0, 0
+            for microbatch in micro_batches(batch):
+                value, positions, tokens_in_microbatch = prediction_batch(
+                    teacher, group, group_id, microbatch, pad_id, update_positions=eligible
+                )
+                loss += value
+                scored += positions
+                count += tokens_in_microbatch
+            assert scored == eligible
             lr = learning_rate(tokens + count, 1000000, 5e-5)
             gradient = torch.nn.utils.clip_grad_norm_(
                 group.parameters(), 1.0, error_if_nonfinite=True

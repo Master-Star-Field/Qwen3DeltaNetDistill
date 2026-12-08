@@ -62,8 +62,9 @@ class HarnessModel(LM):
             scores = torch.zeros(len(batch), device="cuda")
             exact = torch.ones(len(batch), device="cuda", dtype=torch.bool)
 
-            for offset in range(0, width, 2048):
-                end = min(offset + 2048, width)
+            chunk = self.engine.prefill_tokens
+            for offset in range(0, width, chunk):
+                end = min(offset + chunk, width)
                 hidden = self.engine.forward(ids[:, offset:end], offset, all_hidden=True)
                 rows, positions = [], []
 
