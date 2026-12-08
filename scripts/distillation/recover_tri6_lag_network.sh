@@ -29,18 +29,20 @@ export PYTHONPATH="$checkout/src"
 export TOKENIZERS_PARALLELISM=false
 
 bind_inputs() {
-    local target=$1
-    mkdir -p "$target/runs" "$target/logs"
-    ln -sT -- "$source_root/data" "$target/data" 2>/dev/null ||
-        [[ "$(realpath "$target/data")" == "$(realpath "$source_root/data")" ]]
+    local target=$1 entry
+    mkdir -p "$target/runs" "$target/logs" "$target/data"
+    for entry in train.jsonl validation.jsonl test.jsonl evaluation; do
+        ln -sT -- "$source_root/data/$entry" "$target/data/$entry" 2>/dev/null ||
+            [[ "$(realpath "$target/data/$entry")" == "$(realpath "$source_root/data/$entry")" ]]
+    done
     ln -sT -- "$source_root/tinyBenchmarks.pkl" "$target/tinyBenchmarks.pkl" 2>/dev/null ||
         [[ "$(realpath "$target/tinyBenchmarks.pkl")" == "$(realpath "$source_root/tinyBenchmarks.pkl")" ]]
     cp -- "$source_root/runs/model-path.txt" "$target/runs/model-path.txt"
 }
 
-mkdir -p "$TMPDIR"
-bind_inputs "$root"
+mkdir -p "$TMPDIR" "$root/logs"
 exec > >(tee -a "$root/logs/worker.log") 2>&1
+bind_inputs "$root"
 hostname
 nvidia-smi --query-gpu=name,memory.total --format=csv
 export OCC_DISTILL_WORKDIR="$root"
