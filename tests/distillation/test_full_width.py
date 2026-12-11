@@ -84,6 +84,23 @@ def test_decoder_preserves_chunk_and_padding_state(variant):
 
     full, chunks, decode = cache(), cache(), cache()
     expected = block(x, attention_mask=valid, cache=full)
+    if variant == "wrr":
+        with torch.inference_mode():
+            inference = cache()
+            actual_inference = block(x.repeat(1, 32, 1), cache=inference)
+        reference_cache = cache()
+        reference = block(x.repeat(1, 32, 1), cache=reference_cache)
+        torch.testing.assert_close(actual_inference, reference, atol=3e-5, rtol=3e-5)
+        torch.testing.assert_close(inference.recurrent[12], reference_cache.recurrent[12])
+        torch.testing.assert_close(inference.conv[12], reference_cache.conv[12])
+        window = cache()
+        block.wrr_prefill_chunk = 64
+        with torch.inference_mode():
+            actual_window = block(x.repeat(1, 32, 1), cache=window)
+        torch.testing.assert_close(actual_window, actual_inference, atol=3e-5, rtol=3e-5)
+        torch.testing.assert_close(window.recurrent[12], inference.recurrent[12])
+        torch.testing.assert_close(window.conv[12], inference.conv[12])
+        block.wrr_prefill_chunk = None
     actual = torch.cat(
         [
             block(x[:, a:b], attention_mask=valid[:, a:b], cache=chunks)
@@ -125,6 +142,40 @@ def test_decoder_preserves_chunk_and_padding_state(variant):
         serial = block.multiple_actions(tokens, memory, history, mask)
         for observed, reference in zip(parallel, serial, strict=True):
             torch.testing.assert_close(observed, reference, atol=3e-5, rtol=3e-5)
+        for index in (0, 4, 66):
+            args = (tokens[:, index : index + 1], memory, history, mask[:, index : index + 1])
+            for observed, reference in zip(
+                block.wrr_decode(*args), block.multiple_actions(*args), strict=True
+            ):
+                torch.testing.assert_close(observed, reference, atol=3e-5, rtol=3e-5)
+        single = (tokens[:, :1], memory, history, mask[:, :1])
+        block.set_wrr_depth(1)
+        short = block.wrr_decode(*single)
+        with torch.inference_mode():
+            block.set_wrr_depth(halt_rms=1e6)
+            adaptive = block.wrr_decode(*single)
+        for actual, expected in zip(adaptive, short, strict=True):
+            torch.testing.assert_close(actual, expected)
+        one_step = block.multiple_actions(*single)
+        for actual, expected in zip(short[1:], one_step[1:], strict=True):
+            torch.testing.assert_close(actual, expected)
+        block.set_wrr_depth()
+        block.set_wrr_loop_ffn(True)
+        loop_full, loop_serial = cache(), cache()
+        full_output = block(x, attention_mask=valid, cache=loop_full)
+        serial_output = torch.cat(
+            [
+                block(x[:, j : j + 1], attention_mask=valid[:, j : j + 1], cache=loop_serial)
+                for j in range(x.shape[1])
+            ],
+            dim=1,
+        )
+        torch.testing.assert_close(full_output[valid], serial_output[valid], atol=3e-5, rtol=3e-5)
+        torch.testing.assert_close(loop_full.recurrent[12], loop_serial.recurrent[12])
+        torch.testing.assert_close(loop_full.conv[12], loop_serial.conv[12])
+        block.set_wrr_loop_ffn(False)
+        baseline = block(x, attention_mask=valid, cache=cache())
+        assert not torch.allclose(full_output[valid], baseline[valid])
         inputs = (
             tokens,
             block.qkv.weight,

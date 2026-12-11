@@ -37,9 +37,19 @@ def delta_writes(key, value, log_decay, beta, memory, heads_per_key=1):
     initial_decay = decay.exp()[..., None]
     residual = rate * (value - (key @ memory) * initial_decay)
     writes = torch.linalg.solve_triangular(coefficients, residual, upper=False, unitriangular=True)
-    final = memory * initial_decay[..., -1:, :] + key.transpose(-2, -1) @ (
-        writes * survival[..., -1, :, None]
-    )
+    if torch.is_inference_mode_enabled():
+        final = memory * initial_decay[..., -1:, :]
+        flat = final.flatten(0, -3)
+        torch.baddbmm(
+            flat,
+            key.transpose(-2, -1).flatten(0, -3),
+            (writes * survival[..., -1, :, None]).flatten(0, -3),
+            out=flat,
+        )
+    else:
+        final = memory * initial_decay[..., -1:, :] + key.transpose(-2, -1) @ (
+            writes * survival[..., -1, :, None]
+        )
     return initial_decay, survival, writes, final
 
 
@@ -86,6 +96,10 @@ class FullWidthDecoder(nn.Module):
         kind, role, reduction, self.schedule = VARIANTS[variant]
         self.convolution = kind.startswith("conv")
         self.training_chunk_tokens = {"W": 2048, "WRR": 256}.get(self.schedule, 16)
+        self.wrr_extra_reads = 2
+        self.wrr_halt_rms = None
+        self.wrr_prefill_chunk = None
+        self.wrr_loop_ffn = False
         self.sparse = kind.endswith("sparse")
         bank_side = max(4, math.ceil(math.sqrt((self.head_k_dim + reduction) / role)))
         grid = (3, 4) if bank_side == 4 else (bank_side, bank_side)
@@ -209,6 +223,28 @@ class FullWidthDecoder(nn.Module):
             )
         return self.residual(hidden, x, read.transpose(1, 2)), memory, history
 
+    def set_wrr_loop_ffn(self, enabled):
+        if enabled and self.schedule != "WRR":
+            raise ValueError("Shared in-loop FFN requires WRR")
+        self.wrr_loop_ffn = enabled
+
+    def wrr_residual(self, hidden, x, read):
+        hidden = self.residual(hidden, x, read)
+        if self.wrr_loop_ffn:
+            hidden = hidden + self.mlp(self.post_attention_layernorm(hidden)) / 3
+        return hidden
+
+    def set_wrr_depth(self, extra_reads=2, *, halt_rms=None):
+        """Keep at least one recurrent read and optionally halt eager token decode."""
+        if self.schedule != "WRR" or type(extra_reads) is not int or extra_reads not in (1, 2):
+            raise ValueError("WRR requires one or two additional reads")
+        if halt_rms is not None and (
+            extra_reads != 2 or not math.isfinite(halt_rms) or halt_rms < 0
+        ):
+            raise ValueError("Adaptive decode needs two available reads and a finite threshold")
+        self.wrr_extra_reads = extra_reads
+        self.wrr_halt_rms = halt_rms
+
     def write_read_read(self, hidden, memory, history, valid):
         outputs = []
         for tokens, keep in zip(hidden.split(64, dim=1), valid.split(64, dim=1), strict=True):
@@ -227,7 +263,7 @@ class FullWidthDecoder(nn.Module):
                     memory,
                 )
 
-            for action in range(3):
+            for action in range(1 + self.wrr_extra_reads):
                 if action:
                     x = self.input_layernorm(tokens)
                     query_raw = F.linear(
@@ -241,11 +277,60 @@ class FullWidthDecoder(nn.Module):
                 query = self.address_heads(q).transpose(1, 2)
                 with torch.autocast(hidden.device.type, enabled=False):
                     read = delta_read(query, key, memory, initial_decay, survival, writes)
-                tokens = self.residual(tokens, x, read.transpose(1, 2))
+                tokens = self.wrr_residual(tokens, x, read.transpose(1, 2))
 
             outputs.append(tokens)
             memory = final
         return torch.cat(outputs, dim=1), memory, history
+
+    @staticmethod
+    def wrr_state_read(memory, query):
+        if torch.is_inference_mode_enabled():
+            with torch.autocast(memory.device.type, enabled=False):
+                return (memory.transpose(-1, -2) @ query).squeeze(-1)
+        return (memory * query).sum(-2)
+
+    def wrr_decode(self, hidden, memory, history, valid):
+        token = hidden[:, 0]
+        keep = valid[:, 0]
+        x = self.input_layernorm(token)
+        q, k, v = self.split(self.qkv(x))
+        address = self.address_heads(history[:, 0]).unsqueeze(-1)
+        decay, beta = self.gates(x)
+        decay = torch.where(keep[:, None], decay, 0.0).exp()
+        memory = memory * decay[..., None, None]
+        error = v.float() - self.wrr_state_read(memory, address)
+        update = ((beta * keep[:, None])[..., None] * error).unsqueeze(-2)
+        if torch.is_inference_mode_enabled():
+            memory.addcmul_(address, update)
+        else:
+            memory = memory + address * update
+        query = self.address_heads(q).unsqueeze(-1)
+        token = self.wrr_residual(token, x, self.wrr_state_read(memory, query))
+        halt = self.wrr_halt_rms
+        can_halt = (
+            halt is not None
+            and torch.is_inference_mode_enabled()
+            and (not token.is_cuda or not torch.cuda.is_current_stream_capturing())
+        )
+        for read in range(self.wrr_extra_reads):
+            previous = token
+            x = self.input_layernorm(token)
+            raw = F.linear(
+                x,
+                self.qkv.weight[: self.key_size],
+                None if self.qkv.bias is None else self.qkv.bias[: self.key_size],
+            )
+            q = normalize(raw.float().unflatten(-1, (self.num_k_heads, self.head_k_dim)), 1e-6)
+            query = self.address_heads(q).unsqueeze(-1)
+            token = self.wrr_residual(token, x, self.wrr_state_read(memory, query))
+            if can_halt and read == 0:
+                baseline = previous.float().square().mean(-1).clamp_min(1e-8)
+                change = (token.float() - previous.float()).square().mean(-1)
+                if bool(((change <= baseline * halt**2) | ~keep).all()):
+                    break
+        history = torch.where(keep[:, None, None, None], k[:, None], history)
+        return token[:, None], memory, history
 
     def multiple_actions(self, hidden, memory, history, valid):
         outputs = []
@@ -264,7 +349,7 @@ class FullWidthDecoder(nn.Module):
                     error = v.float() - (memory * address).sum(-2)
                     memory = memory + address * (beta[..., None] * error).unsqueeze(-2)
                 query = self.address_heads(q).unsqueeze(-1)
-                token = self.residual(token, x, (memory * query).sum(-2))
+                token = self.wrr_residual(token, x, (memory * query).sum(-2))
             history = torch.where(keep[:, None, None, None], torch.stack(keys, dim=1), history)
             outputs.append(token)
         return torch.stack(outputs, dim=1), memory, history
@@ -283,15 +368,40 @@ class FullWidthDecoder(nn.Module):
 
         if self.schedule == "W":
             sequence = self.single_write
-        elif self.schedule == "WRR" and hidden.shape[1] > 1:
-            sequence = self.write_read_read
+        elif self.schedule == "WRR":
+            sequence = self.wrr_decode if hidden.shape[1] == 1 else self.write_read_read
         else:
             sequence = self.multiple_actions
-        hidden, memory, history = sequence(hidden, memory, history, valid)
+        prefill_chunk = self.wrr_prefill_chunk
+        tiled = (
+            self.schedule == "WRR"
+            and torch.is_inference_mode_enabled()
+            and prefill_chunk is not None
+            and hidden.shape[1] > prefill_chunk
+        )
+        if tiled:
+            output = torch.empty_like(hidden)
+            for offset in range(0, hidden.shape[1], prefill_chunk):
+                end = offset + prefill_chunk
+                part, memory, history = sequence(
+                    hidden[:, offset:end], memory, history, valid[:, offset:end]
+                )
+                if not self.wrr_loop_ffn:
+                    part.add_(self.mlp(self.post_attention_layernorm(part)))
+                output[:, offset:end].copy_(part)
+            hidden = output
+        else:
+            hidden, memory, history = sequence(hidden, memory, history, valid)
         if static:
             cache.recurrent[idx].copy_(memory)
             cache.conv[idx].copy_(history)
         elif cache is not None:
             cache.recurrent[idx] = memory
             cache.conv[idx] = history
+        if tiled or self.wrr_loop_ffn:
+            return hidden
+        if self.schedule == "WRR" and torch.is_inference_mode_enabled():
+            for chunk in hidden.split(self.training_chunk_tokens, dim=1):
+                chunk.add_(self.mlp(self.post_attention_layernorm(chunk)))
+            return hidden
         return hidden + self.mlp(self.post_attention_layernorm(hidden))
