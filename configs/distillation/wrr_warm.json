@@ -1,0 +1,76 @@
+{
+  "teacher_revision": "4dcad63aff62cb87d86f5c7c7899cd438f95db53",
+  "teacher_config_sha256": "ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670",
+  "teacher_index_sha256": "dd658f6473d632af1e8d3c6ff07ffa54850e51cff7a40c4308df83aaa6e8b75a",
+  "teacher_shards": {
+    "model-00001.safetensors": "1699c4e8644a11a32d47b5b4a9f7b1aff7b2ab1d412e5854685f4b9bbaffce17",
+    "model-00002.safetensors": "117b6184c9fcc42fa7d04b9be71051836a0e97d74124f088376873528cc92c58",
+    "model-00003.safetensors": "6b61ac82b75315deff132976b6ba868916dc21aa923804502a8a37048bd2915c",
+    "model-00004.safetensors": "8f781d8539465af95888a8d40eaaaf26303d238306765f451f07c384d46c0b92",
+    "model-00005.safetensors": "88795ca86abc0a3967c32f64e20592fa1cf992cd2b164dfb560d0e1d94d25e21"
+  },
+  "active_groups": [
+    3,
+    4,
+    6,
+    7
+  ],
+  "evaluation_files": {
+    "tinyBenchmarks.pkl": "c3b6e426dfe7b100fe6d0ee960398e10a8763254bcead3be80cc6bc15abca284",
+    "data/evaluation/tiny-manifest.json": "9490382fabbd3738f81a80b0e68a05c5d43ee738d66cd22d759d37a247ea2886",
+    "data/evaluation/prepared.json": "ef0ddb355b3f77a7af45b14ca2babb54ff58d0ab07a48c29e5f4b528ad306a57",
+    "data/test.jsonl": "18c2e431cb0be81768c3c9c61b6edce63eee47e51b094235368fafc30f98fdd6",
+    "config/sources.lock.json": "d481a3c789dca2f0aae9452c13cd924246f6d383badc138564f9f568c500595c",
+    "config/evaluation.json": "067f8cb5be06f186f286f34dc4b1747b809a0c16397dc846f1941965290b4cd2"
+  },
+  "manifest_sha256": "a415875bfa963440d35ace8412fd581ab023964c87c6c03b7277dfd656694626",
+  "parent_step": 454,
+  "checkpoint_sha256": "6e91704ab8cd92c2ca3d5e6aadb1ff446ad8119c4d7c81601bc6454aa322512e",
+  "selection_sha256": "454dcff1abd01235a6afacd146288e9b0bbc8971e7fb05d89ce7f8075552c9d7",
+  "update_groups": [
+    6,
+    7
+  ],
+  "seed": 93187,
+  "temperature": 0.8,
+  "steps": 64,
+  "per_family": 4,
+  "marker_arm": false,
+  "train_n": 8,
+  "dev_n": 4,
+  "math_tokens": 512,
+  "ledger_tokens": 192,
+  "context_chunk": 512,
+  "lr": 0.000003,
+  "clip": 0.2,
+  "kl_weight": 0.04,
+  "gradient_clip": 0.5,
+  "max_clip_fraction": 0.1,
+  "max_eager_error": 0.02,
+  "save_every": 8,
+  "occ_control": true,
+  "variant": "wrr",
+  "gated_process": true,
+  "identifier_credit": true,
+  "verified_final_digits": true,
+  "branch_tokens": 24,
+  "warm_start": {
+    "seed": 403181,
+    "steps": 240,
+    "batch": 8,
+    "padded_tokens": 160,
+    "each_math": 128,
+    "ordering": 384,
+    "validation": 120,
+    "dev_every": 60,
+    "lr": 0.00001,
+    "warmup_steps": 12,
+    "gradient_clip": 0.5,
+    "digit_bonus": 1,
+    "logit_chunk": 32,
+    "plans": {
+      "train": "51bfd8ba5cf7d68703fa5b5f0940c66c3c79bc3b9b49853b80c8fc45ab0c049a",
+      "validation": "d4d623451219dc8bddb4ee7dbf6090f5a19d2b1df1691887043c3ff579c919ec"
+    }
+  }
+}

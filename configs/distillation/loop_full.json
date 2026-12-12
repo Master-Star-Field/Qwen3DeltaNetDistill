@@ -1,0 +1,84 @@
+{
+  "teacher_revision": "4dcad63aff62cb87d86f5c7c7899cd438f95db53",
+  "teacher_config_sha256": "ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670",
+  "teacher_index_sha256": "dd658f6473d632af1e8d3c6ff07ffa54850e51cff7a40c4308df83aaa6e8b75a",
+  "manifest_sha256": "b977816a512d12027b2c7c2dbe15a3f774208904bc6328fce83270e9913e3110",
+  "seed": 2926,
+  "hardware": "A100 or H100 80 GB",
+  "precision": "BF16 forward, FP32 master and recurrent state, fixed INT8 offsets per 64 weights",
+  "active_groups": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "group_size": 64,
+  "hard_shared": 1,
+  "budget": {
+    "train": [
+      8202,
+      9223234
+    ],
+    "validation": [
+      144,
+      258709
+    ]
+  },
+  "chunk_tokens": 512,
+  "global_gradient_chunks": 1,
+  "logit_tile": 64,
+  "hidden_weight": 0.1,
+  "temperature": 1,
+  "analytic_logit_gradient": true,
+  "ce_weight": 0,
+  "assistant_ce_only": true,
+  "learning_rate": 2e-7,
+  "mix_lr_multiplier": 10,
+  "gradient_clip": 0.5,
+  "warmup_steps": 128,
+  "validate_steps": [
+    512,
+    2048,
+    4096,
+    6144,
+    8202
+  ],
+  "dev_ce_tolerance": 0.01,
+  "depth_tolerance": {
+    "kl": 0.001,
+    "ce": 0.002,
+    "hidden_nmse": 0.0002
+  },
+  "ffn_control": true,
+  "recovery_checkpoint_every": 512,
+  "minimum_free_gib": 58,
+  "evaluation_files": {
+    "tinyBenchmarks.pkl": "c3b6e426dfe7b100fe6d0ee960398e10a8763254bcead3be80cc6bc15abca284",
+    "data/evaluation/tiny-manifest.json": "9490382fabbd3738f81a80b0e68a05c5d43ee738d66cd22d759d37a247ea2886",
+    "data/evaluation/prepared.json": "ef0ddb355b3f77a7af45b14ca2babb54ff58d0ab07a48c29e5f4b528ad306a57",
+    "data/test.jsonl": "18c2e431cb0be81768c3c9c61b6edce63eee47e51b094235368fafc30f98fdd6",
+    "config/sources.lock.json": "d481a3c789dca2f0aae9452c13cd924246f6d383badc138564f9f568c500595c",
+    "config/evaluation.json": "067f8cb5be06f186f286f34dc4b1747b809a0c16397dc846f1941965290b4cd2"
+  },
+  "teacher_shards": {
+    "model-00001.safetensors": "1699c4e8644a11a32d47b5b4a9f7b1aff7b2ab1d412e5854685f4b9bbaffce17",
+    "model-00002.safetensors": "117b6184c9fcc42fa7d04b9be71051836a0e97d74124f088376873528cc92c58",
+    "model-00003.safetensors": "6b61ac82b75315deff132976b6ba868916dc21aa923804502a8a37048bd2915c",
+    "model-00004.safetensors": "8f781d8539465af95888a8d40eaaaf26303d238306765f451f07c384d46c0b92",
+    "model-00005.safetensors": "88795ca86abc0a3967c32f64e20592fa1cf992cd2b164dfb560d0e1d94d25e21"
+  },
+  "balanced_validation": {
+    "domain_ce_tolerance": 0.02,
+    "max_kl_ratio": 1.15,
+    "domain_counts": {
+      "math": 96,
+      "ordering": 24,
+      "replay": 8,
+      "ledger": 16
+    }
+  }
+}

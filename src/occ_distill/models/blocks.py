@@ -1,5 +1,6 @@
 import json
 import types
+import inspect
 from pathlib import Path
 
 import torch
@@ -9,6 +10,12 @@ from fla.ops.gated_delta_rule import chunk_gated_delta_rule
 
 from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5TextModel, Qwen3_5DecoderLayer
 from transformers.models.qwen3_5.configuration_qwen3_5 import Qwen3_5TextConfig
+
+_ATTENTION_CACHE_ARG = (
+    "cache"
+    if "cache" in inspect.signature(Qwen3_5DecoderLayer.forward).parameters
+    else "past_key_values"
+)
 
 
 class State:
@@ -91,7 +98,7 @@ def patch_gdn(model):
             module.forward = types.MethodType(gdn_forward, module)
 
 
-def load_teacher(root):
+def load_teacher(root, *, skip_layers=()):
     folder = Path((root / "runs/model-path.txt").read_text().strip())
     config = Qwen3_5TextConfig(**json.loads((folder / "config.json").read_text())["text_config"])
     config._attn_implementation = "sdpa"
@@ -99,6 +106,7 @@ def load_teacher(root):
     with torch.device("meta"):
         model = Qwen3_5TextModel(config)
 
+    skipped_prefixes = tuple(f"layers.{index}." for index in skip_layers)
     weights = {}
     prefix = "model.language_model."
 
@@ -106,9 +114,17 @@ def load_teacher(root):
         with safe_open(path, framework="pt", device="cuda") as stream:
             for name in stream.keys():
                 if name.startswith(prefix):
-                    weights[name[len(prefix) :]] = stream.get_tensor(name)
+                    key = name[len(prefix) :]
+                    if not key.startswith(skipped_prefixes):
+                        weights[key] = stream.get_tensor(name)
 
-    model.load_state_dict(weights, assign=True, strict=True)
+    if skipped_prefixes:
+        expected_missing = {key for key in model.state_dict() if key.startswith(skipped_prefixes)}
+        incompatible = model.load_state_dict(weights, assign=True, strict=False)
+        if set(incompatible.missing_keys) != expected_missing or incompatible.unexpected_keys:
+            raise RuntimeError(f"Unexpected checkpoint keys with skipped layers: {incompatible}")
+    else:
+        model.load_state_dict(weights, assign=True, strict=True)
     # RoPE buffers are nonpersistent, hence absent from the checkpoint.
     from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5TextRotaryEmbedding
 
@@ -172,7 +188,12 @@ def masks_and_rope(model, ids, lengths, offset):
 
 def block_forward(block, hidden, state, valid, attention=None, rope=None):
     mask = valid if block.block_type == "linear_attention" else attention
-
+    # Earlier Transformers versions accept "cache" in **kwargs but do not use
+    # it for native attention. The patched GDN and our decoders always use "cache".
+    if block.block_type != "linear_attention" and isinstance(block, Qwen3_5DecoderLayer):
+        return block(
+            hidden, position_embeddings=rope, attention_mask=mask, **{_ATTENTION_CACHE_ARG: state}
+        )
     return block(hidden, position_embeddings=rope, attention_mask=mask, cache=state)
 
 

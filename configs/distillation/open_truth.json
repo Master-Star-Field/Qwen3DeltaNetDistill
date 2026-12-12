@@ -1,0 +1,79 @@
+{
+  "teacher_revision": "4dcad63aff62cb87d86f5c7c7899cd438f95db53",
+  "teacher_config_sha256": "ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670",
+  "teacher_index_sha256": "dd658f6473d632af1e8d3c6ff07ffa54850e51cff7a40c4308df83aaa6e8b75a",
+  "teacher_shards": {
+    "model-00001.safetensors": "1699c4e8644a11a32d47b5b4a9f7b1aff7b2ab1d412e5854685f4b9bbaffce17",
+    "model-00002.safetensors": "117b6184c9fcc42fa7d04b9be71051836a0e97d74124f088376873528cc92c58",
+    "model-00003.safetensors": "6b61ac82b75315deff132976b6ba868916dc21aa923804502a8a37048bd2915c",
+    "model-00004.safetensors": "8f781d8539465af95888a8d40eaaaf26303d238306765f451f07c384d46c0b92",
+    "model-00005.safetensors": "88795ca86abc0a3967c32f64e20592fa1cf992cd2b164dfb560d0e1d94d25e21"
+  },
+  "active_groups": [
+    3,
+    4,
+    6,
+    7
+  ],
+  "evaluation_files": {
+    "tinyBenchmarks.pkl": "c3b6e426dfe7b100fe6d0ee960398e10a8763254bcead3be80cc6bc15abca284",
+    "data/evaluation/tiny-manifest.json": "9490382fabbd3738f81a80b0e68a05c5d43ee738d66cd22d759d37a247ea2886",
+    "data/evaluation/prepared.json": "ef0ddb355b3f77a7af45b14ca2babb54ff58d0ab07a48c29e5f4b528ad306a57",
+    "data/test.jsonl": "18c2e431cb0be81768c3c9c61b6edce63eee47e51b094235368fafc30f98fdd6",
+    "config/sources.lock.json": "d481a3c789dca2f0aae9452c13cd924246f6d383badc138564f9f568c500595c",
+    "config/evaluation.json": "067f8cb5be06f186f286f34dc4b1747b809a0c16397dc846f1941965290b4cd2"
+  },
+  "manifest_sha256": "e3bd24f24c575cf7ce5e79ab1226535c57dca30d2c5311ed860423e5ee69cbea",
+  "tokenizer_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+  "seed": 5042,
+  "models": {
+    "OCC": null,
+    "W454": {
+      "folder": "annekov_sid_noise_test_3/checkpoints/global-candidate-454",
+      "training.pt": "6e91704ab8cd92c2ca3d5e6aadb1ff446ad8119c4d7c81601bc6454aa322512e",
+      "channel-selection.json": "454dcff1abd01235a6afacd146288e9b0bbc8971e7fb05d89ce7f8075552c9d7"
+    },
+    "W1004": {
+      "folder": "annekov_sid_noise_test_4/checkpoints/global-candidate-1004",
+      "training.pt": "1944cd1aabb7e04d9308827d6fb28a5a9274e6e2986c06b094e55b1fe5fdf9b0",
+      "channel-selection.json": "454dcff1abd01235a6afacd146288e9b0bbc8971e7fb05d89ce7f8075552c9d7"
+    },
+    "RL": {
+      "folder": "annekov_sid_noise_test_6/checkpoints/grpo",
+      "training.pt": "8e6da4b8d43d7aaa562349ff8eadcc2a6c6e4ad8c8e47fbcf8e1944fd3510242",
+      "channel-selection.json": "454dcff1abd01235a6afacd146288e9b0bbc8971e7fb05d89ce7f8075552c9d7"
+    },
+    "Init": {
+      "folder": "annekov_sid_noise_test_5/checkpoints/candidate-256",
+      "training.pt": "677c0f57a721184772cbf21160d7275083382f36f12bfd97e117217b85dbfe02",
+      "channel-selection.json": "806a8a83a468f7eddd237c06fc45cf624c7ac005ac20fe4cb18981b03a1dc43f"
+    },
+    "Loop": {
+      "folder": "annekov_sid_noise_test_5/checkpoints/candidate-256",
+      "training.pt": "677c0f57a721184772cbf21160d7275083382f36f12bfd97e117217b85dbfe02",
+      "channel-selection.json": "806a8a83a468f7eddd237c06fc45cf624c7ac005ac20fe4cb18981b03a1dc43f"
+    },
+    "RLL": {
+      "folder": "annekov_sid_noise_test_9/checkpoints/grpo",
+      "training.pt": "a666650d75f28390989b8a026c28e9be9a31fb65cb654b0dedf664f10342a0a2",
+      "channel-selection.json": "806a8a83a468f7eddd237c06fc45cf624c7ac005ac20fe4cb18981b03a1dc43f"
+    },
+    "RLW": {
+      "folder": "annekov_sid_noise_test_10/checkpoints/grpo",
+      "training.pt": "871483d148310fdc1b5afdd9bfe123e0ed7b889b9e6b86a945631780f451904d",
+      "channel-selection.json": "454dcff1abd01235a6afacd146288e9b0bbc8971e7fb05d89ce7f8075552c9d7"
+    }
+  },
+  "controls": {
+    "Init": "initialize"
+  },
+  "question_source": "annekov_sid_noise_test_5/runs/evaluation/OCC/tinyTruthfulQA.json",
+  "question_sha256": "362c8b4a81c2c8f6998a4647837039e2cdca0393a1ffa35780686f29ac3351fc",
+  "open_sha256": "a2d9ae1cee5675676263261a503edd4759770b71388836ed0ed02984d33ed4a6",
+  "batch_size": 16,
+  "arms": {
+    "original": 64,
+    "bare": 64,
+    "chat": 192
+  }
+}

@@ -27,12 +27,26 @@ def start(stage):
         project_name=os.environ["COMET_PROJECT_NAME"],
         online=True,
     )
-    _experiment.set_name(f"{ROOT.name}/{stage}")
+    run_name = os.environ.get("OCC_DISTILL_RUN_NAME")
+    _experiment.set_name(run_name or f"{ROOT.name}/{stage}")
+    if run_name:
+        _experiment.log_parameters(
+            {
+                "stage": stage,
+                "artifact_stage": ROOT.name,
+                "architecture": os.environ.get("OCC_DISTILL_ARCHITECTURE", ""),
+            }
+        )
 
     for name in ("training.json", "evaluation.json", "sources.lock.json"):
         _experiment.log_asset_data(json.loads((CONFIG_ROOT / name).read_text()), name=name)
 
-    atomic_json(ROOT / "runs" / f"comet-{stage}.json", {"url": _experiment.url, "stage": stage})
+    stage_record = {"url": _experiment.url, "stage": stage}
+    atomic_json(ROOT / "runs" / f"comet-{stage}.json", stage_record)
+    if stage == "latency" and os.environ.get("OCC_LATENCY_MODEL") in ("Full", "OCC"):
+        model = os.environ["OCC_LATENCY_MODEL"]
+        _experiment.log_parameter("latency_model", model)
+        atomic_json(ROOT / "runs" / f"comet-latency-{model}.json", stage_record)
     print(f"comet_url={_experiment.url}", flush=True)
 
 

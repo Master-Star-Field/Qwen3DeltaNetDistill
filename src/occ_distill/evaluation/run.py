@@ -18,20 +18,28 @@ def main():
         "--checkpoint", default=str(ROOT / "checkpoints/prediction-group-7-complete")
     )
     parser.add_argument("--models", default="OCC,0,1,2,3,4,5,6,7")
-    parser.add_argument(
-        "--drop-group", action="store_true", help="Delete the selected group."
-    )
+    parser.add_argument("--drop-group", action="store_true", help="Delete the selected group.")
     parser.add_argument("--suites", default="tiny,ruler,bfcl,memory,search")
+    parser.add_argument("--wrr-extra-reads", type=int, choices=(1, 2))
+    parser.add_argument("--wrr-prefill-chunk", type=int, choices=(64, 128, 256))
     args = parser.parse_args()
     if set(args.models.split(",")) - {"OCC", "Full", *map(str, range(8))}:
         parser.error("--models accepts OCC, Full and group IDs 0 through 7.")
+    if args.drop_group and (args.wrr_extra_reads is not None or args.wrr_prefill_chunk is not None):
+        parser.error("WRR inference options require a replacement model.")
     if args.drop_group and "Full" in args.models.split(","):
         parser.error("Full and --drop-group are incompatible.")
     torch.set_num_threads(8)
     torch.manual_seed(2926)
     from occ_distill.runtime.provenance import record_evaluation
 
-    record_evaluation(args.checkpoint, args.models.split(","), remove_group=args.drop_group)
+    record_evaluation(
+        args.checkpoint,
+        args.models.split(","),
+        remove_group=args.drop_group,
+        wrr_extra_reads=args.wrr_extra_reads,
+        wrr_prefill_chunk=args.wrr_prefill_chunk,
+    )
     tokenizer = AutoTokenizer.from_pretrained((ROOT / "runs/model-path.txt").read_text().strip())
     suites = args.suites.split(",")
 
@@ -63,7 +71,12 @@ def main():
 
             progress(f"Loading {name} for benchmark evaluation: {suite}", suite=suite, model=name)
             engine = Engine(
-                ROOT, group=group, checkpoint=args.checkpoint, remove_group=args.drop_group
+                ROOT,
+                group=group,
+                checkpoint=args.checkpoint,
+                remove_group=args.drop_group,
+                wrr_extra_reads=args.wrr_extra_reads,
+                wrr_prefill_chunk=args.wrr_prefill_chunk,
             )
 
             if suite in ("tiny", "ruler"):
@@ -81,6 +94,7 @@ def main():
             if not suite_complete(OUTPUT, name, suite):
                 raise RuntimeError(f"Incomplete result artifacts for {name}/{suite}.")
 
+            engine.close()
             del engine
             gc.collect()
             torch.cuda.empty_cache()
