@@ -27,6 +27,16 @@ from .artifacts import (
 )
 
 
+def disk_threshold(root, c, phase):
+    if phase not in ("resume", "evaluate"):
+        return c["min_free_GiB"]
+    if c["checkpoint_interval"]:
+        return 48
+    # With final exports only, a committed student is the first restart point.
+    require((root / "exports/student.json").is_file(), "no final export, restart as a fresh job")
+    return 4
+
+
 def inputs(c, phase):
     allowed = physical(Path(os.environ["OCC_ALLOWED_ROOT"]))
     require(allowed != allowed.parent, "invalid allowed root")
@@ -87,7 +97,7 @@ def inputs(c, phase):
             verify_training(root)
     elif phase != "check-inputs":
         require(not root.exists(), "fresh jobs require a new output path")
-    check_space(series, 48 if phase in ("resume", "evaluate") else c["min_free_GiB"])
+    check_space(series, disk_threshold(root, c, phase))
     return allowed, series, receipt, release_sha, root, model, holdout, corpus, panel, tk, identity
 
 

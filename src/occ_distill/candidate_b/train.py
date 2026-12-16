@@ -40,10 +40,11 @@ def validate_dev(teacher, student, corpus, c):
 
 
 def train(root, c, teacher, corpus, identity, exp):
-    save = Checkpoint(root, identity)
+    interval = c["checkpoint_interval"]
+    save = Checkpoint(root, identity) if interval else None
     torch.manual_seed(c["seed"])
     routes = route_plan(c)
-    proof = save.current()
+    proof = save.current() if save is not None else None
     if proof:
         student = Student(teacher, None, c["seed"])
         opt = optimizer(student, c) if proof["step"] < c["steps"] else None
@@ -74,7 +75,7 @@ def train(root, c, teacher, corpus, identity, exp):
         if step in c["validation_steps"]:
             opt.zero_grad(set_to_none=True)
             metrics.update(validate_dev(teacher, student, corpus, c))
-        if step % c["checkpoint_interval"] == 0 or step == c["steps"]:
+        if save is not None and (step % interval == 0 or step == c["steps"]):
             opt.zero_grad(set_to_none=True)
             save.save(student, opt, step, tokens)
         log_record(history, dict(step=step, skipped=route, domain=unit["domain"], **metrics))
@@ -92,6 +93,8 @@ def train(root, c, teacher, corpus, identity, exp):
             )
     if tokens != corpus.meta["partitions"]["train"]["tokens"]:
         raise RuntimeError("not all examples accounted for")
+    if opt is not None:
+        opt.zero_grad(set_to_none=True)
     del opt
     gc.collect()
     torch.cuda.empty_cache()

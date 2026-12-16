@@ -36,6 +36,13 @@ def fingerprint(data):
 
 def config(path=PROFILE):
     c = read(path)
+    interval = c["checkpoint_interval"]
+    if type(interval) is not int or interval < 0:
+        raise ValueError(
+            "checkpoint_interval must be zero (final exports only) or a positive integer"
+        )
+    if interval == 0 and c["min_free_GiB"] < 12:
+        raise ValueError("final export requires at least 12 GiB free")
     if c["candidate"] != "B" or c["ranks"] != [128, 64, 256, 128, 256, 256] or c["steps"] != 8000:
         raise ValueError("not the agreed wide B architecture")
     if c["bridge_rank"] != 64 or c["adapter_gate_width"] != 32 or c["packed_limit"] != LIMIT:
