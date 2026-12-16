@@ -245,7 +245,10 @@ def test_receipt_binds_physical_resources_scope_and_bundle(script):
 
 
 def test_source_tar_roundtrip_and_fail_closed(script, tmp_path):
+    import shutil
     import tarfile
+
+    import yaml
 
     from occ_distill.candidate_b.admission import check_source
 
@@ -263,7 +266,17 @@ def test_source_tar_roundtrip_and_fail_closed(script, tmp_path):
             assert unpack in item.resolve().parents
             item.parent.mkdir(parents=True, exist_ok=True)
             item.write_bytes(archive.extractfile(member).read())
-    assert check_source(unpack) == packing.sha(unpack / "source-manifest.json")
+    signature = packing.sha(unpack / "source-manifest.json")
+    assert check_source(unpack) == signature
+    # Cryri passes these patterns to shutil.copytree at every directory level.
+    # A top-level "artifacts" exclusion also drops src/occ_distill/artifacts.
+    profile = yaml.safe_load((unpack / "cryri_runs/candidate_b.yaml").read_bytes())["container"]
+    assert profile["run_from_copy"]
+    staged = tmp_path / "worker"
+    (unpack / "stale.pt").touch()
+    shutil.copytree(unpack, staged, ignore=shutil.ignore_patterns(*profile["exclude_from_copy"]))
+    assert check_source(staged) == signature
+    assert not (staged / "stale.pt").exists()
     (unpack / "src/extra.py").write_text("# unpinned")
     with pytest.raises(RuntimeError):
         check_source(unpack)

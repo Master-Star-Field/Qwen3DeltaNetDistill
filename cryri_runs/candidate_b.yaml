@@ -15,7 +15,21 @@ container:
   work_dir: "$OCC_CHECKOUT"
   run_from_copy: true
   cry_copy_dir: "$OCC_COPY_ROOT"
-  exclude_from_copy: [".git", ".venv", ".venv-distill", ".codex-local", "artifacts", "results"]
+  # Submit only the clean source bundle. Cryri matches basenames recursively,
+  # so excluding "artifacts" would drop the Python package of the same name.
+  exclude_from_copy:
+    - ".git"
+    - ".venv"
+    - ".venv-distill"
+    - ".codex-local"
+    - ".env*"
+    - "__pycache__"
+    - "checkpoints"
+    - "results"
+    - "*.pt"
+    - "*.pth"
+    - "*.safetensors"
+    - "*.jsonl"
 cloud:
   region: "SR006"
   instance_type: "a100plus.1gpu.80vG.12C.96G"
