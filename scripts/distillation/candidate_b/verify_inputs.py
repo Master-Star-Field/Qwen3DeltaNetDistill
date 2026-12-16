@@ -9,7 +9,8 @@ from occ_distill.candidate_b.artifacts import atomic
 from occ_distill.candidate_b.audit import audit_prompts, panel_ready, tokenizer_at, verify_lock
 from occ_distill.candidate_b.data import Corpus
 from occ_distill.candidate_b.model import budget
-from occ_distill.candidate_b.protocol import config, fingerprint, read, sha
+from occ_distill.candidate_b.protocol import fingerprint, read, sha
+from occ_distill.candidate_b.study import profiles
 
 
 def main():
@@ -18,7 +19,10 @@ def main():
     p.add_argument("--tokenizer", type=Path, default=TOK)
     p.add_argument("--panel-only", action="store_true")
     p.add_argument("--seal", action="store_true")
+    p.add_argument("--b-plus", action="store_true")
     args = p.parse_args()
+    if args.b_plus and args.seal:
+        p.error("B+ reuses the existing signed B release. Do not reseal it.")
     root = args.root
     panel = root / "evaluation"
     panel_ready(panel, args.tokenizer)
@@ -28,7 +32,7 @@ def main():
         if args.seal:
             raise ValueError("cannot seal an incomplete release")
         return
-    c = config()
+    c, _ = profiles(args.b_plus)
     if args.seal:
         corpus = Corpus(root / "frozen", c)
         corpus.verify()

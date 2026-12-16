@@ -34,7 +34,7 @@ def physical(path, within=None):
     return path
 
 
-def check_source(checkout):
+def check_source(checkout, *, plus=False):
     """Hash the complete release manifest, not the mutable user checkout."""
     path = physical(checkout / "source-manifest.json")
     files = read(path)
@@ -43,6 +43,14 @@ def check_source(checkout):
         "src/occ_distill/candidate_b/worker.py",
         "configs/distillation/candidate_b.json",
     }
+    if plus:
+        required.update(
+            {
+                "configs/distillation/candidate_b_plus.json",
+                "src/occ_distill/candidate_b/study.py",
+                "cryri_runs/candidate_b_plus.yaml",
+            }
+        )
     require(required <= set(files), "incomplete source manifest")
     for name, sig in files.items():
         item = physical(checkout / name, checkout)

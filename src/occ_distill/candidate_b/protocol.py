@@ -87,6 +87,10 @@ def route_plan(c):
             raise ValueError("curriculum duration mismatch")
     if len(plan) != c["steps"]:
         raise ValueError("short curriculum")
+    # Draw the same masks as B even for the discarded prefix. Every later update
+    # therefore compares the exact same rows with the exact same skip pattern.
+    fixed = c.get("study", {}).get("full_only_steps", 0)
+    plan[:fixed] = [()] * fixed
     return plan
 
 

@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Полный цикл для B](candidate-b.md) · [Исходные этапы](distillation.md)
 
-Здесь собраны 116 профилей Cryri из этой ветки. Строка таблицы описывает команду
+Здесь собраны 117 профилей Cryri из этой ветки. Строка таблицы описывает команду
 на вычислительной ноде. Наличие файла не подтверждает отправку, статус или результат.
 Номер в первом столбце взят из `description`. Для двух исторических профилей с номером
 70 сверяйте также имя YAML, конфигурацию и SHA256. При повторном запуске сохраняйте
@@ -10,9 +10,9 @@
 
 ## Как выбрать профиль
 
-- Для нового обучения B используйте только [candidate_b.yaml](../cryri_runs/candidate_b.yaml)
-  после подготовки снимка по [инструкции](candidate-b.md). Это единственный профиль
-  из таблицы с новым встроенным допуском на уровне пользователя и ноды.
+- Для B подготовьте [снимок](candidate-b.md) и [профиль B](../cryri_runs/candidate_b.yaml).
+  Для [B+](candidate-b-plus.md) есть отдельный [профиль №107](../cryri_runs/candidate_b_plus.yaml).
+  В обоих случаях проверяется допуск по пользователю и ноде.
 - Для реконструкции одной группы служат `distill_*`. Этапы дистилляции всей сети
   начинаются с `recover_*`. Исходные запуски зависят от данных и конфигураций своей серии.
 - В опытах №57 и №60 использовались команды переноса и проверки сохранённых весов.
@@ -188,3 +188,4 @@
 | № | Профиль Cryri | Одноимённый JSON | Команда worker |
 |---:|---|---|---|
 | 106 | [candidate_b](../cryri_runs/candidate_b.yaml) | [параметры](../configs/distillation/candidate_b.json) | [`bash scripts/distillation/run_candidate_b.sh --execute`](../scripts/distillation/run_candidate_b.sh) |
+| 107 | [candidate_b_plus](../cryri_runs/candidate_b_plus.yaml) | [параметры](../configs/distillation/candidate_b_plus.json) | [`bash scripts/distillation/run_candidate_b.sh --b-plus --execute`](../scripts/distillation/run_candidate_b.sh) |

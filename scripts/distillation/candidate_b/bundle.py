@@ -11,7 +11,8 @@ from records import DEFAULT
 
 from occ_distill.candidate_b.artifacts import atomic
 from occ_distill.candidate_b.audit import check_files, verify_lock
-from occ_distill.candidate_b.protocol import WORKTREE, config, read, sha
+from occ_distill.candidate_b.protocol import WORKTREE, read, sha
+from occ_distill.candidate_b.study import profiles
 
 
 def pack(target, items):
@@ -60,9 +61,11 @@ def code_files(repo, release):
         "scripts/distillation/candidate_b/*.py",
         "scripts/distillation/run_candidate_b.sh",
         "cryri_runs/candidate_b.yaml",
+        "cryri_runs/candidate_b_plus.yaml",
         "requirements/distillation-linux.lock",
         "requirements/candidate-b-prepare.txt",
         "docs/candidate-b.md",
+        "docs/candidate-b-plus.md",
         "pyproject.toml",
         "README.md",
     )
@@ -131,14 +134,17 @@ def verify_package(dest, proof):
     return proof
 
 
-def build(root, dest, repo=WORKTREE):
+def build(root, dest, repo=WORKTREE, *, plus=False):
     root = root.resolve()
     dest = dest.resolve()
     if dest == repo or repo in dest.parents:
         raise ValueError("keep the private bundle outside Git")
+    if plus and (root == dest or root in dest.parents):
+        raise ValueError("keep B+ packages outside the original release")
     dest.mkdir(parents=True, exist_ok=True)
     release = sha(root / "release.json")
-    verify_lock(root, config(), read(root / "release.json"))
+    parent, trial = profiles(plus)
+    verify_lock(root, parent, read(root / "release.json"))
     meta = read(root / "evaluation/panel.json")
     check_files(root / "evaluation", meta["files"])
     corpus = read(root / "frozen/manifest.json")
@@ -157,12 +163,20 @@ def build(root, dest, repo=WORKTREE):
                 raise ValueError("unsafe data path")
             data[f"candidate-b-106/{sub}/{entry}"] = path
     source = code_files(repo, release)
+    if plus and not {
+        "configs/distillation/candidate_b_plus.json",
+        "src/occ_distill/candidate_b/study.py",
+        "cryri_runs/candidate_b_plus.yaml",
+    } <= set(source):
+        raise ValueError("incomplete B+ experiment")
     receipt = {
         "release": release,
         "manifest": hashlib.sha256(source["source-manifest.json"]).hexdigest(),
         "source": pack(dest / "source.tar", source),
         "private": pack(dest / "private.tar", data),
     }
+    if plus:
+        receipt.update(profile=trial["candidate"], name=trial["name"])
     verify_package(dest, receipt)
     atomic(dest / "bundle.json", receipt)
     return receipt
@@ -170,15 +184,18 @@ def build(root, dest, repo=WORKTREE):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--b-plus", action="store_true")
     parser.add_argument("--root", type=Path, default=DEFAULT)
-    parser.add_argument("--output", type=Path, default=DEFAULT / "package")
+    parser.add_argument("--output", type=Path)
     parser.add_argument(
         "--verify-receipt",
         type=Path,
         help="Read only. Verify archives in --output using an original bundle.json.",
     )
     args = parser.parse_args()
+    if args.output is None:
+        args.output = (DEFAULT.parent / "candidate-b-107" if args.b_plus else DEFAULT) / "package"
     if args.verify_receipt:
         print(verify_package(args.output, read(args.verify_receipt)))
     else:
-        print(build(args.root, args.output))
+        print(build(args.root, args.output, plus=args.b_plus))

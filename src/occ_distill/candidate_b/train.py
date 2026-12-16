@@ -6,7 +6,9 @@ from collections import Counter
 
 import torch
 
+from .data import denominators
 from .model import Student
+from .study import dev_metrics
 from .engine import update, measure, optimizer, initialize
 from .packing import export, restore, descriptor
 from .protocol import MASKS, read, route_plan
@@ -27,16 +29,36 @@ def dev_sample(corpus, n):
             yield u
 
 
-def validate_dev(teacher, student, corpus, c):
+def validate_dev(teacher, student, corpus, c, *, output=None):
     counter = Counter()
     rows = list(dev_sample(corpus, c["dev_per_domain"]))
+    study = c.get("study")
+    ablate = bool(study and study["dev_ablation"])
+    paired = []
     for j, u in enumerate(rows):
         route = MASKS[1 + (j % 25)]
-        _, scores = measure(teacher, student, corpus, u, c, [(), route])
+        _, scores = measure(teacher, student, corpus, u, c, [(), route], compare_bridge=ablate)
+        if study:
+            paired.append(
+                dict(
+                    domain=u["domain"],
+                    id=u["rows"][0]["sha"],
+                    route=route,
+                    verified_positions=denominators(u)[2],
+                    full=scores[()],
+                    short=scores[route],
+                    **({"bypass": scores["bypass"]} if ablate else {}),
+                )
+            )
         for k in ("KL", "CE_text", "CE_answer", "task_failure"):
             counter["dev/full/" + k] += scores[()][k]
             counter["dev/short/" + k] += scores[route][k]
-    return {k: v / len(rows) for k, v in counter.items()}
+    result = {k: v / len(rows) for k, v in counter.items()}
+    if study:
+        result.update(dev_metrics(paired, c))
+        if output is not None:
+            atomic(output, dict(rows=paired, metrics=result))
+    return result
 
 
 def train(root, c, teacher, corpus, identity, exp):
@@ -74,7 +96,15 @@ def train(root, c, teacher, corpus, identity, exp):
         )
         if step in c["validation_steps"]:
             opt.zero_grad(set_to_none=True)
-            metrics.update(validate_dev(teacher, student, corpus, c))
+            metrics.update(
+                validate_dev(
+                    teacher,
+                    student,
+                    corpus,
+                    c,
+                    output=root / "runs" / "dev_ablation" / f"{step:06d}.json",
+                )
+            )
         if save is not None and (step % interval == 0 or step == c["steps"]):
             opt.zero_grad(set_to_none=True)
             save.save(student, opt, step, tokens)

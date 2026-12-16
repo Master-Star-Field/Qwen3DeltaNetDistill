@@ -194,7 +194,7 @@ def online(root, c, identity):
         exp.set_name(c["name"])
         exp.log_parameters(
             dict(
-                candidate="B",
+                candidate=c["candidate"],
                 steps=c["steps"],
                 tokens=c["tokens"],
                 ranks=str(c["ranks"]),
@@ -202,6 +202,17 @@ def online(root, c, identity):
                 seed=c["seed"],
             )
         )
+        if "study" in c:
+            exp.log_parameters(
+                {
+                    **{
+                        f"study/{k}": v
+                        for k, v in c["study"].items()
+                        if k not in {"base_release", "name"}
+                    },
+                    "study/data_config_sha256": c["data_config_sha256"],
+                }
+            )
         info["url"] = exp.url
         atomic(path, info)
         print("comet_url=" + exp.url, flush=True)

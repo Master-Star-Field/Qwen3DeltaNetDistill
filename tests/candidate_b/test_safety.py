@@ -272,3 +272,27 @@ def test_default_worker_operation_has_no_allocation_or_tracking(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         worker.main()
     assert exc.value.code == 2 and modes == ["check-inputs"]
+
+
+def test_study_preflight_is_read_only_and_uses_separate_profile(monkeypatch):
+    from occ_distill.candidate_b import worker
+    from occ_distill.candidate_b.protocol import fingerprint
+
+    calls = []
+
+    def inputs(c, phase, *, data_config):
+        assert c["candidate"] == "B+" and data_config["candidate"] == "B"
+        assert c["name"] != data_config["name"] and c["checkpoint_interval"] == 0
+        assert c["data_config_sha256"] == fingerprint(data_config)
+        calls.append(phase)
+        return (None,) * 10 + ("verified",)
+
+    def forbidden(*a, **kw):
+        pytest.fail("study preflight attempted external work")
+
+    monkeypatch.setattr(worker, "inputs", inputs)
+    for method in ("execute", "valid_env", "exclusive", "prepare", "online"):
+        monkeypatch.setattr(worker, method, forbidden)
+    monkeypatch.setattr(sys, "argv", ["worker", "--b-plus"])
+    worker.main()
+    assert calls == ["check-inputs"]

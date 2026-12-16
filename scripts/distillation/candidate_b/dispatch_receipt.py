@@ -7,10 +7,17 @@ from pathlib import Path
 
 from occ_distill.candidate_b.admission import digest, verify
 from occ_distill.candidate_b.artifacts import atomic
-from occ_distill.candidate_b.protocol import WORKTREE, config, read
+from occ_distill.candidate_b.protocol import WORKTREE, read
+from occ_distill.candidate_b.study import profiles
 
 
 def bind(observation, bundle, phase, workspace, now):
+    _, trial = profiles(bundle.get("profile") == "B+")
+    if (
+        bundle.get("profile", "B") != trial["candidate"]
+        or bundle.get("name", trial["name"]) != trial["name"]
+    ):
+        raise ValueError("profile mismatch")
     if not workspace or not isinstance(observation["physical_gpu"], str):
         raise ValueError("missing workspace or physical device")
     # Never infer an unobserved device list or invent a timestamp here.
@@ -47,7 +54,7 @@ def bind(observation, bundle, phase, workspace, now):
         g["task"] = observation["task"]
         g["queue"] = observation["queue"]
     g.update(
-        name=config()["name"],
+        name=trial["name"],
         phase=phase,
         manifest=bundle["manifest"],
         release=bundle["release"],
@@ -59,7 +66,7 @@ def bind(observation, bundle, phase, workspace, now):
         now=now,
         host=g["hostname"],
         gpu=g["gpu_sha256"],
-        name=config()["name"],
+        name=trial["name"],
         workspace=workspace,
         manifest=bundle["manifest"],
         release=bundle["release"],

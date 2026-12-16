@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "name": "annekov_sid_noise_test_107",
+  "base_release": {
+    "name": "annenkov_innovation_sid_test2",
+    "checkpoint_interval": 0,
+    "min_free_GiB": 16
+  },
+  "full_only_steps": 1600,
+  "short_ramp_steps": 800,
+  "protect_verified": true,
+  "verified_margin": 0.02,
+  "verified_gap_weight": 0.1,
+  "bridge_update_weight": 0.1,
+  "bridge_floor": 0.01,
+  "dev_ablation": true,
+  "rank_probe_per_domain": 2
+}

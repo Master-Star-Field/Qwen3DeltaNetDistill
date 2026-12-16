@@ -10,7 +10,7 @@ import torch
 from .data import collate, denominators, microbatches
 from .model import Student
 from .protocol import lr_factor, short_fraction
-from .objective import project, auxiliary, logits_loss
+from .objective import project, auxiliary, logits_loss, update_error
 
 
 def amp(device):
@@ -115,8 +115,18 @@ def backward_branch(
     loss,
     weight,
     full=None,
+    trace_updates=(),
 ):
-    out = student(batch["ids"], valid, mask, rope, state, route, observations=True)
+    out = student(
+        batch["ids"],
+        valid,
+        mask,
+        rope,
+        state,
+        route,
+        observations=True,
+        trace_updates=trace_updates,
+    )
     logits = project(out.last, student.embedding.weight)
     peer = None if full is None else full[0]
     grad, scores = logits_loss(logits, teacher_scores, batch, valid, counts, loss, peer)
@@ -131,6 +141,10 @@ def backward_branch(
         None if full is None else full[1],
         route,
     )
+    if route and trace_updates:
+        bridge_error = update_error(out.updates, full[2], valid, loss["bridge_floor"])
+        extra["bridge_update"] = bridge_error.detach() * (batch["valid_n"] / counts[0])
+        aux = aux + loss["bridge_update"] * bridge_error * (batch["valid_n"] / counts[0])
     scores.update(extra)
     scores["objective"] = scores["objective"] + aux.detach()
     torch.autograd.backward((logits, aux * weight), (grad.mul_(weight), None))
@@ -139,7 +153,7 @@ def backward_branch(
     snapshot = (
         None
         if full is not None
-        else (logits.detach(), {g: h.detach() for g, h in out.hidden.items()})
+        else (logits.detach(), {g: h.detach() for g, h in out.hidden.items()}, out.updates)
     )
     return scores, snapshot
 
@@ -147,13 +161,15 @@ def backward_branch(
 def update(teacher, student, opt, corpus, unit, c, route):
     from occ_distill.models.blocks import State
 
-    if not route or unit["partition"] != "train":
-        raise ValueError("training requires a forced short path and train-only data")
     step = unit["step"]
+    fixed = c.get("study", {}).get("full_only_steps", 0)
+    if unit["partition"] != "train" or not 1 <= step <= c["steps"] or bool(route) != (step > fixed):
+        raise ValueError("unexpected training split or route for curriculum phase")
     device = student.embedding.weight.device
     student.train()
     counts = denominators(unit)
-    ratio = short_fraction(step, c["loss"])
+    ratio = short_fraction(step - fixed, c["loss"]) if route else 0.0
+    trace_updates = route if c["loss"].get("bridge_update", 0.0) else ()
     full_weight = 1 / (1 + ratio)
     opt.zero_grad(set_to_none=True)
     metrics = defaultdict(float)
@@ -182,8 +198,12 @@ def update(teacher, student, opt, corpus, unit, c, route):
                         counts,
                         c["loss"],
                         full_weight,
+                        trace_updates=trace_updates,
                     )
                     add(metrics, values, "full/")
+                    if not route:
+                        del scores, snapshot, ref, mask, rope
+                        continue
                     shortened, _ = backward_branch(
                         student,
                         batch,
@@ -199,6 +219,7 @@ def update(teacher, student, opt, corpus, unit, c, route):
                         c["loss"],
                         1 - full_weight,
                         snapshot,
+                        trace_updates,
                     )
                     add(metrics, shortened, "short/")
                     del scores, snapshot, ref, mask, rope
@@ -206,7 +227,12 @@ def update(teacher, student, opt, corpus, unit, c, route):
         student.parameters(), c["optimizer"]["clip_norm"], error_if_nonfinite=True
     )
     opt.step()
-    metrics["loss"] = (metrics["full/objective"] + ratio * metrics["short/objective"]) * full_weight
+    metrics["loss"] = (
+        metrics["full/objective"] + ratio * metrics.get("short/objective", 0.0)
+    ) * full_weight
+    if "study" in c:
+        metrics["verified_positions"] = counts[2]
+        metrics["paired_update"] = float(bool(route))
     metrics["grad_norm"] = norm.detach()
     metrics["short_weight"] = ratio
     metrics["visits"] = 24 - len(route)
@@ -226,7 +252,7 @@ def as_numbers(stats):
 
 
 @torch.inference_mode()
-def measure(teacher, student, corpus, unit, c, routes):
+def measure(teacher, student, corpus, unit, c, routes, *, compare_bridge=False):
     """Paired, frozen, teacher-forced costs. Only prompt states feed the router."""
     from occ_distill.models.blocks import State
 
@@ -243,23 +269,37 @@ def measure(teacher, student, corpus, unit, c, routes):
     device = student.embedding.weight.device
     counts = denominators(unit)
     truth = State()
-    states = {m: State() for m in routes}
-    totals = {m: defaultdict(float) for m in routes}
+    paths = {m: m for m in routes}
+    if compare_bridge:
+        if unit["partition"] != "dev" or len(routes) != 2:
+            raise ValueError("matched bridge ablation requires a single dev route")
+        paths["bypass"] = next(m for m in routes if m)
+    states = {m: State() for m in paths}
+    totals = {m: defaultdict(float) for m in paths}
     prefix = Prefix(row["a"][0][0])
     student.eval()
     with amp(device):
         for b in collate(corpus, [row], device, c["eval_chunk"]):
             ref, valid, mask, rope = teacher_step(teacher, truth, b)
             teacher_scores = project(ref.last, teacher.embed_tokens.weight)
-            for route in routes:
-                v = student(b["ids"], valid, mask, rope, states[route], route, features=not route)
+            for key, route in paths.items():
+                v = student(
+                    b["ids"],
+                    valid,
+                    mask,
+                    rope,
+                    states[key],
+                    route,
+                    features=not route,
+                    bypass_bridge=key == "bypass",
+                )
                 if not route:
                     prefix.add(v.early)
                 scores = project(v.last, student.embedding.weight)
                 _, items = logits_loss(
                     scores, teacher_scores, b, valid, counts, c["loss"], backward=False, tile=128
                 )
-                add(totals[route], items)
+                add(totals[key], items)
                 del scores, v
             del ref, teacher_scores
     return prefix.value().cpu(), {m: as_numbers(v) for m, v in totals.items()}

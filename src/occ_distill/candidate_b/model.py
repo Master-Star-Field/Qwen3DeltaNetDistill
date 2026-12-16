@@ -94,7 +94,9 @@ class StepProjection(nn.Module):
         self.gain = nn.Parameter(self.weight.new_zeros(2, m))
         self.skip_bias = nn.Parameter(self.weight.new_zeros(rank // WIDTH)) if allow_skip else None
 
-    def forward(self, x, *, depth, skipped=False):
+    def forward(self, x, *, depth, skipped=False, mute_last=False):
+        if mute_last and (self.training or torch.is_grad_enabled() or skipped or depth == 0):
+            raise ValueError("rank probe requires a frozen full trajectory")
         if depth not in (0, 1, 2) or skipped and (depth != 2 or self.skip_bias is None):
             raise ValueError("invalid visit or skip conditioning")
         u = F.linear(x, self.weight)
@@ -105,6 +107,9 @@ class StepProjection(nn.Module):
         bias = self.bias[i] + self.skip_bias if skipped else self.bias[i]
         g = 2 * F.linear(x, self.gate[i], bias).sigmoid()
         z = (z.unflatten(-1, (-1, WIDTH)) * g.unsqueeze(-1)).flatten(-2)
+        if mute_last:
+            # Only the ephemeral activation changes. Keep the weight and GEMM shapes fixed.
+            z[..., -WIDTH:] = 0
         residual = F.linear(z, self.left[i])
         return (u + residual) + self.gain[i].to(u.dtype) * u * residual.tanh()
 
@@ -219,14 +224,21 @@ class Student(nn.Module):
         stem_only=False,
         stem=None,
         observations=False,
+        trace_updates=(),
+        bypass_bridge=False,
     ):
         from occ_distill.models.blocks import gdn_forward, block_forward
 
         route = route_tuple(route)
+        trace_updates = route_tuple(trace_updates)
+        if trace_updates and (not observations or (route and trace_updates != route)):
+            raise ValueError("only observe matched full and short visits")
+        if bypass_bridge and (self.training or not route or trace_updates):
+            raise ValueError("bridge ablation is evaluation only")
         if stem is not None and stem_only:
             raise ValueError("cannot supply and request a stem")
         h = self.embedding(ids).to(torch.bfloat16) if stem is None else stem
-        hidden, ffn = {}, {}
+        hidden, ffn, updates = {}, {}, {}
         early = None
         for g in range(0 if stem is None else 2, 8):
             cell = self.cells[g]
@@ -234,12 +246,24 @@ class Student(nn.Module):
             for d in (0, 1, 2):
                 if d:
                     h = torch.lerp(h, entry, cell.mix[d - 1].to(h.dtype).tanh())
+                observe = d == 1 and g in trace_updates
+                if observe:
+                    before = h
                 if d == 1 and g in route:
-                    h = self.bridge[str(g)](h, entry)
-                    continue
-                h, y = cell.visit(h, d, state, valid, g in route and d == 2, gdn_forward)
-                if observations:
-                    ffn[g, d] = y
+                    if not bypass_bridge:
+                        h = self.bridge[str(g)](h, entry)
+                else:
+                    h, y = cell.visit(h, d, state, valid, g in route and d == 2, gdn_forward)
+                    if observations:
+                        ffn[g, d] = y
+                if observe:
+                    # The identity path can hide a poor approximation of a small update.
+                    # Keep a target only for visits the second branch will actually skip.
+                    if route:
+                        updates[g] = h.float() - before.float()
+                    else:
+                        src = before.detach().float()
+                        updates[g] = (h.detach().float() - src, src.square().mean(-1))
             if observations:
                 hidden[g] = h
             h = block_forward(self.attention[g], h, state, valid, mask, rope)
@@ -251,4 +275,6 @@ class Student(nn.Module):
         visits = {4 * g + d for g in range(8) for d in range(3) if d != 1 or g not in route}
         if set(state.recurrent) != visits:
             raise RuntimeError("cache contains a skipped or missing visit")
-        return SimpleNamespace(last=self.norm(h), early=early, hidden=hidden, ffn=ffn)
+        return SimpleNamespace(
+            last=self.norm(h), early=early, hidden=hidden, ffn=ffn, updates=updates
+        )

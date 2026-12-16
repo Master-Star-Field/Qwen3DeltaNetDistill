@@ -11,9 +11,10 @@ from safetensors.torch import load_file
 
 from .audit import BUNDLE, panel_ready, verify_lock, check_search, tokenizer_at, audit_prompts
 from .model import Student
+from .study import profiles
 from .packing import restore, descriptor, validate_size
 from .routing import Router
-from .protocol import WORKTREE, sha, read, config, fingerprint
+from .protocol import WORKTREE, sha, read, fingerprint
 from .admission import require, physical, exclusive, check_source
 from .artifacts import (
     seal,
@@ -37,13 +38,13 @@ def disk_threshold(root, c, phase):
     return 4
 
 
-def inputs(c, phase):
+def inputs(c, phase, *, data_config=None):
     allowed = physical(Path(os.environ["OCC_ALLOWED_ROOT"]))
     require(allowed != allowed.parent, "invalid allowed root")
     series = physical(Path(os.environ["OCC_B_SERIES"]), allowed)
     checkout = physical(WORKTREE, allowed)
     require(Path.cwd() == checkout, "expected source checkout")
-    receipt = check_source(checkout)
+    receipt = check_source(checkout, plus="study" in c)
     base = physical(series / "tri6_lag", allowed)
     pointer = physical(base / "runs/model-path.txt", allowed)
     model = Path(pointer.read_text().strip()).resolve(strict=True)
@@ -57,7 +58,14 @@ def inputs(c, phase):
     lock = read(release)
     release_sha = sha(release)
     require((checkout / "release.sha256").read_text().strip() == release_sha, "unapproved dataset")
-    corpus = verify_lock(data, c, lock)
+    if "study" in c:
+        require(
+            data_config is not None and fingerprint(data_config) == c["data_config_sha256"],
+            "wrong parent corpus",
+        )
+    elif data_config is not None:
+        require(data_config == c, "unexpected alternate corpus")
+    corpus = verify_lock(data, c if data_config is None else data_config, lock)
     tk = tokenizer_at(model)
     require(fingerprint(audit_prompts(panel, tk)) == lock["prompts"], "unapproved prompts")
     check_search(physical(series / BUNDLE, allowed), panel)
@@ -175,6 +183,10 @@ def execute(root, c, corpus, panel, tk, identity, phase, exp):
     else:
         student, receipt = prepare_export(root, c, teacher, corpus, identity, exp)
         info = run_router(root, c, teacher, student, corpus, receipt, exp)
+        if c.get("study", {}).get("rank_probe_per_domain", 0):
+            from .rank_probe import diagnose
+
+            diagnose(root, c, info, teacher, student, corpus, exp)
         if phase == "train-only":
             print(
                 "Training and policy frozen. Evaluation is a separate worker command.", flush=True
@@ -202,14 +214,19 @@ def execute(root, c, corpus, panel, tk, identity, phase, exp):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--b-plus",
+        action="store_true",
+        help="Use the separate B+ recipe and original frozen corpus",
+    )
     mode = parser.add_mutually_exclusive_group()
     for k in ("execute", "resume", "train-only", "evaluate", "check-inputs"):
         mode.add_argument("--" + k, action="store_const", dest="phase", const=k)
-    phase = parser.parse_args().phase or "check-inputs"
-    c = config()
-    allowed, series, manifest, release, root, model, holdout, corpus, panel, tk, identity = inputs(
-        c, phase
-    )
+    args = parser.parse_args()
+    phase = args.phase or "check-inputs"
+    data_config, c = profiles(args.b_plus)
+    verified = inputs(c, phase, data_config=data_config) if args.b_plus else inputs(c, phase)
+    allowed, series, manifest, release, root, model, holdout, corpus, panel, tk, identity = verified
     if phase == "check-inputs":
         print("Verified local inputs", identity, "No GPU action or tracking.")
         return

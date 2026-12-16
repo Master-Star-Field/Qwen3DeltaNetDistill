@@ -1,7 +1,7 @@
 """Exercise real Qwen decoder/cache plumbing at width 32 with a tiny CPU scan stub.
 
-No assets are read and no optimizer changes parameters. The stub checks the
-interface only. It cannot establish CUDA kernel parity or training speed.
+No assets are read. Some tests update tiny in-memory student weights only.
+The stub cannot establish CUDA kernel parity or training speed.
 """
 
 import copy
@@ -114,6 +114,107 @@ class Fixtures:
     @staticmethod
     def tokens(r):
         return np.asarray(r["values"], dtype=np.int64)
+
+
+def test_b_plus_curriculum_and_matched_identity_probe(blocks, tmp_path):
+    from occ_distill.candidate_b.protocol import read
+    from occ_distill.candidate_b.study import profiles
+    from occ_distill.candidate_b.train import validate_dev
+
+    b, teacher = blocks
+    c = profiles(True)[1]
+    c.update(chunk_tokens=4, eval_chunk=4, dev_per_domain=1)
+    r = dict(values=[10, 2, 3, 4, 5, 6, 7, 8, 9], n=9, a=[[6, 9]], verified=True, sha="abc")
+    unit = dict(step=1600, domain="math", rows=[r], partition="train")
+    corpus = Fixtures()
+    state = b.State()
+    with Moments(teacher) as stats:
+        for part in engine.collate(corpus, [r], "cpu", 4):
+            engine.teacher_step(teacher, state, part)
+    s = small(teacher, stats)
+    opt = engine.optimizer(s, c)
+    with pytest.raises(ValueError, match="curriculum"):
+        engine.update(teacher, s, opt, corpus, unit, c, (2,))
+    first = engine.update(teacher, s, opt, corpus, unit, c, ())
+    assert first["visits"] == 24 and first["short_weight"] == 0
+    assert not any(key.startswith("short/") for key in first)
+    assert s.bridge["2"].diagonal.grad is None
+    assert first["full/objective"] == first["loss"]
+    unit["step"] = 1601
+    with pytest.raises(ValueError, match="curriculum"):
+        engine.update(teacher, s, opt, corpus, unit, c, ())
+    for step, mask, alpha in [(1601, (2, 4), 0.1), (2400, (2,), 0.5), (8000, (2, 5, 6), 0.5)]:
+        unit["step"] = step
+        vals = engine.update(teacher, s, opt, corpus, unit, c, mask)
+        assert vals["short_weight"] == pytest.approx(alpha)
+        assert vals["verified_positions"] == 3
+        assert vals["short/bridge_update"] > 0 and vals["visits"] == 24 - len(mask)
+        assert vals["loss"] == pytest.approx(
+            (vals["full/objective"] + alpha * vals["short/objective"]) / (1 + alpha)
+        )
+        assert np.isfinite(list(vals.values())).all()
+        for group in model.ELIGIBLE:
+            assert (s.bridge[str(group)].diagonal.grad is not None) == (group in mask)
+        assert s.bridge["2"].right.weight.grad.abs().sum() > 0
+        assert not any(p.grad is not None for p in teacher.parameters())
+    unit["partition"] = "dev"
+    corpus.units = {"dev": [unit]}
+    report = tmp_path / "trace.json"
+    m = validate_dev(teacher, s, corpus, c, output=report)
+    stored = read(report)
+    assert stored["metrics"] == m and len(stored["rows"]) == 1
+    row = stored["rows"][0]
+    assert row["route"] == [2] and row["id"] == "abc"
+    assert row["short"]["KL"] - row["bypass"]["KL"] == pytest.approx(
+        m["dev/paired/bridge_delta_KL"]
+    )
+    # With the learned update zeroed, recovery and the control execute identical operations.
+    with torch.no_grad():
+        for p in s.bridge["2"].parameters():
+            p.zero_()
+    _, scores = engine.measure(teacher, s, corpus, unit, c, [(), (2,)], compare_bridge=True)
+    assert scores[(2,)] == scores["bypass"]
+    for split in ("train", "router_fit", "calibration", "independent"):
+        with pytest.raises(ValueError):
+            engine.measure(
+                teacher, s, corpus, {**unit, "partition": split}, c, [(), (2,)], compare_bridge=True
+            )
+
+
+def test_read_only_rank_diagnostic_exercises_all_48_pairs(blocks, tmp_path):
+    from types import SimpleNamespace
+
+    from occ_distill.candidate_b.protocol import read
+    from occ_distill.candidate_b.rank_probe import diagnose
+    from occ_distill.candidate_b.study import profiles
+
+    b, t = blocks
+    c = profiles(True)[1]
+    c["eval_chunk"] = 4
+    c["mixture"] = [{"domain": "math"}]
+    c["study"]["rank_probe_per_domain"] = 1
+    sample = dict(
+        values=[10, 2, 3, 4, 5, 6, 7, 8, 9], n=9, a=[[5, 9]], verified=True, src="a", sha="x"
+    )
+    corpus = Fixtures()
+    corpus.units = {"train": [dict(partition="train", domain="math", rows=[sample])]}
+    with Moments(t) as stats:
+        state = b.State()
+        for part in engine.collate(corpus, [sample], "cpu", 4):
+            engine.teacher_step(t, state, part)
+    s = small(t, stats).eval().bfloat16().requires_grad_(False)
+    old = {k: v.clone() for k, v in s.state_dict().items()}
+    log = []
+    target = SimpleNamespace(log_metrics=lambda d, step: log.append((step, d)))
+    result = diagnose(tmp_path, c, {"lock": "v1"}, t, s, corpus, target)
+    assert log[0][0] == 8000 and len(result) == 48 and len(log[0][1]) == 3
+    assert max(abs(v["delta"]["KL_answer"]) for v in result.values()) > 0
+    assert all(torch.equal(v, old[k]) for k, v in s.state_dict().items())
+    meta = read(tmp_path / "runs/rank_probe.json")
+    assert meta["predictions"] == 8 and meta["partition"] == "train" and meta["width"] == 32
+    assert result == diagnose(tmp_path, c, {"lock": "v1"}, t, s, corpus, target)
+    with pytest.raises(ValueError, match="incompatible"):
+        diagnose(tmp_path, c, {"lock": "v2"}, t, s, corpus, target)
 
 
 def test_both_branches_one_update_and_three_separate_histories(blocks, monkeypatch):

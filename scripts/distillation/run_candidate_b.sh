@@ -2,13 +2,19 @@
 # Run *inside* an approved worker. This script never submits or waits for a job.
 set -euo pipefail
 umask 077
+variant=()
+name=annekov_sid_noise_test_106
+if [[ ${1:-} == --b-plus ]]; then
+    shift
+    variant=(--b-plus)
+    name=annekov_sid_noise_test_107
+fi
 case "$#|$* " in
     "0| ") set -- --check-inputs ;;
     "1|--check-inputs "|"1|--execute "|"1|--resume "|"1|--train-only "|"1|--evaluate ") ;;
     *) echo "Select a single candidate B action" >&2; exit 2 ;;
 esac
 
-name=annekov_sid_noise_test_106
 [[ "$OCC_DISTILL_RUN_NAME" == "$name" ]]
 allowed=$(realpath -e -- "$OCC_ALLOWED_ROOT")
 series=$(realpath -e -- "$OCC_DISTILL_WORKDIR")
@@ -33,4 +39,4 @@ if [[ "$1" != --check-inputs ]]; then
     [[ "$COMET_PROJECT_NAME" == distill && "$COMET_MODE" == online ]]
     export TMPDIR="$root/tmp" TRITON_CACHE_DIR="$root/cache/triton" XDG_CACHE_HOME="$root/cache"
 fi
-exec "$python" -m occ_distill.candidate_b.worker "$1"
+exec "$python" -m occ_distill.candidate_b.worker "${variant[@]}" "$1"

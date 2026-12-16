@@ -29,6 +29,73 @@ def script(monkeypatch):
                 sys.modules[k] = v
 
 
+def test_paired_study_matches_sealed_inputs_and_rejects_drift(script, tmp_path):
+    from occ_distill.candidate_b.artifacts import atomic, seal
+    from occ_distill.candidate_b.protocol import fingerprint
+    from occ_distill.candidate_b.study import profiles
+
+    module = script("compare_study")
+    control, trial = profiles(True)
+
+    def create(root, cfg, score):
+        key = fingerprint(cfg)
+        atomic(root / "binding.json", dict(identity=key, config=cfg, panel="1" * 64))
+        info = dict(student=dict(identity=key), bytes={"tensor_bytes": 2631134260})
+        atomic(root / "exports/policy.json", info)
+        atomic(
+            root / "runs/independent.json",
+            dict(binding=fingerprint(info), selected={"mean_visits": 24}),
+        )
+        for label in ("B-full", "B-auto"):
+            folder = root / "runs/evaluation" / label
+            atomic(folder / "binding.json", dict(label=label, identity=fingerprint(info)))
+            for bench, n in module.N.items():
+                rows = [dict(id=i, score=0, prompt_sha256="c" * 64) for i in range(n)]
+                if bench == "tinyGSM8k":
+                    rows[0]["score"] = score
+                atomic(folder / (bench + ".json"), dict(records=rows))
+            values = [
+                dict(
+                    batch=b,
+                    length=n,
+                    new_tokens=256,
+                    prompt_digest="a" * 64,
+                    peak_allocated=42,
+                    tokens_per_second=25 + score,
+                )
+                for b, n in ((1, 512), (8, 4096), (1, 16384))
+            ]
+            atomic(
+                root / "runs/timing" / (label + ".json"),
+                dict(materialized_dtype="bf16", loading_excluded=True, measurements=values),
+            )
+        seal(root)
+
+    a, b = tmp_path / "old", tmp_path / "new"
+    create(a, control, 0)
+    create(b, trial, 1)
+    res = module.paired_study(a, b, tmp_path / "paired.json")
+    for mode in res["variants"].values():
+        assert len(mode["metrics"]) == 15 and len(mode["timing"]) == 3
+        row = mode["metrics"]["tinyGSM8k"]
+        assert (
+            row["won"] == 1 and row["pp"] == 1 and row["improved"] == ["0"] and not row["degraded"]
+        )
+        assert mode["timing"][0]["ratio"] == pytest.approx(26 / 25)
+    with pytest.raises(ValueError, match="outside"):
+        module.paired_study(a, b, b / "unsafe.json")
+    file = b / "runs/evaluation/B-full/tinyGSM8k.json"
+    payload = json.loads(file.read_bytes())
+    payload["records"][1]["prompt_sha256"] = "d" * 64
+    atomic(file, payload)
+    with pytest.raises(ValueError, match="unverified"):
+        module.paired_study(a, b, tmp_path / "mismatch.json")
+    seal(b)
+    with pytest.raises(ValueError, match="digest"):
+        module.paired_study(a, b, tmp_path / "mismatch.json")
+    assert not (tmp_path / "mismatch.json").exists()
+
+
 def test_archived_scores_must_match_replayed_choices_and_generated_answer(script):
     validate = script("evaluation_inputs").validate_archived_answers
     choice = {"id": "a", "arguments": [[], []], "positive": [0]}
@@ -236,6 +303,18 @@ def test_receipt_binds_physical_resources_scope_and_bundle(script):
     )
     meta = dict(manifest="a" * 64, release="b" * 64)
     receipt = source.bind(observation, meta, "resume", "lab", 1030)
+    plus = source.bind(
+        observation,
+        {**meta, "profile": "B+", "name": "annekov_sid_noise_test_107"},
+        "execute",
+        "lab",
+        1030,
+    )
+    assert plus["name"] == "annekov_sid_noise_test_107" and plus["name"] != receipt["name"]
+    with pytest.raises(ValueError, match="profile mismatch"):
+        source.bind(
+            observation, {**meta, "profile": "B+", "name": receipt["name"]}, "execute", "lab", 1030
+        )
     assert receipt["gpu_nodes"] == {digest("GPU-test"): digest("node-xyz")}
     assert receipt["release"] == meta["release"] and "node-xyz" not in json.dumps(receipt)
     with pytest.raises(RuntimeError):
@@ -272,6 +351,11 @@ def test_source_tar_roundtrip_and_fail_closed(script, tmp_path):
     # A top-level "artifacts" exclusion also drops src/occ_distill/artifacts.
     profile = yaml.safe_load((unpack / "cryri_runs/candidate_b.yaml").read_bytes())["container"]
     assert profile["run_from_copy"]
+    variant = yaml.safe_load((unpack / "cryri_runs/candidate_b_plus.yaml").read_bytes())
+    assert variant["container"]["command"].strip().endswith("--b-plus --execute")
+    assert variant["container"]["exclude_from_copy"] == profile["exclude_from_copy"]
+    assert variant["cloud"]["n_workers"] == 1
+    assert (unpack / "configs/distillation/candidate_b_plus.json").is_file()
     staged = tmp_path / "worker"
     (unpack / "stale.pt").touch()
     shutil.copytree(unpack, staged, ignore=shutil.ignore_patterns(*profile["exclude_from_copy"]))
