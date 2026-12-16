@@ -311,6 +311,14 @@ def test_receipt_binds_physical_resources_scope_and_bundle(script):
         1030,
     )
     assert plus["name"] == "annekov_sid_noise_test_107" and plus["name"] != receipt["name"]
+    rank = source.bind(
+        observation,
+        {**meta, "profile": "B-rank", "name": "annekov_sid_noise_test_108"},
+        "execute",
+        "lab",
+        1030,
+    )
+    assert rank["name"] == "annekov_sid_noise_test_108" and rank["gpu_sha256"] == plus["gpu_sha256"]
     with pytest.raises(ValueError, match="profile mismatch"):
         source.bind(
             observation, {**meta, "profile": "B+", "name": receipt["name"]}, "execute", "lab", 1030

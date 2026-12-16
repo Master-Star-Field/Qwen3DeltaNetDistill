@@ -53,6 +53,16 @@ def test_meta_full_text_layout():
         assert len(set(map(id, s.parameters()))) == sum(len(v) for v in s.parts().values())
         assert budget()["router"] == 2 * sum(p.numel() for p in Router().parameters())
         assert sum(layout(s).values()) + budget()["router"] == 2631134260
+        grid = [list(config()["ranks"]) for _ in range(8)]
+        for a, b in ((0, 7), (2, 6)):
+            grid[a] = [v - 32 for v in grid[a]]
+            grid[b] = [v + 32 for v in grid[b]]
+        varied = Student(t, None, ranks=grid)
+        assert layout(varied) == layout(s)
+        assert varied.cells[0].projections["out_proj"].right[0].shape[0] == 224
+        assert varied.cells[7].projections["out_proj"].left[1].shape[1] == 288
+        assert varied.cells[2].projections["in_proj_z"].skip_bias.numel() == 1
+        assert varied.cells[6].projections["in_proj_z"].skip_bias.numel() == 3
         assert budget()["packed"] < config()["packed_limit"]
         assert budget()["bf16"] == 5168483380
         for m in MASKS:

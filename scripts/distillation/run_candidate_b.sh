@@ -8,6 +8,10 @@ if [[ ${1:-} == --b-plus ]]; then
     shift
     variant=(--b-plus)
     name=annekov_sid_noise_test_107
+elif [[ ${1:-} == --b-rank ]]; then
+    shift
+    variant=(--b-rank)
+    name=annekov_sid_noise_test_108
 fi
 case "$#|$* " in
     "0| ") set -- --check-inputs ;;

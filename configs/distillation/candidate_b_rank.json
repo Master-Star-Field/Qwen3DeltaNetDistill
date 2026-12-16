@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "name": "annekov_sid_noise_test_108",
+  "parent": "annekov_sid_noise_test_107",
+  "tile": 32,
+  "score": "delta_answer_kl_per_MB",
+  "check_per_domain": 2,
+  "packed_bytes": 2631134260
+}

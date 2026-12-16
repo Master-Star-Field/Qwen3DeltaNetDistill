@@ -66,6 +66,7 @@ def code_files(repo, release):
         "requirements/candidate-b-prepare.txt",
         "docs/candidate-b.md",
         "docs/candidate-b-plus.md",
+        "docs/candidate-b-rank.md",
         "pyproject.toml",
         "README.md",
     )
@@ -165,6 +166,8 @@ def build(root, dest, repo=WORKTREE, *, plus=False):
     source = code_files(repo, release)
     if plus and not {
         "configs/distillation/candidate_b_plus.json",
+        "configs/distillation/candidate_b_rank.json",
+        "src/occ_distill/candidate_b/rank_transfer.py",
         "src/occ_distill/candidate_b/study.py",
         "cryri_runs/candidate_b_plus.yaml",
     } <= set(source):
@@ -177,6 +180,11 @@ def build(root, dest, repo=WORKTREE, *, plus=False):
     }
     if plus:
         receipt.update(profile=trial["candidate"], name=trial["name"])
+        _, ranked = profiles(rank=True)
+        atomic(
+            dest / "rank-bundle.json",
+            dict(receipt, profile=ranked["candidate"], name=ranked["name"]),
+        )
     verify_package(dest, receipt)
     atomic(dest / "bundle.json", receipt)
     return receipt

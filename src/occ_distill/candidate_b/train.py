@@ -68,7 +68,7 @@ def train(root, c, teacher, corpus, identity, exp):
     routes = route_plan(c)
     proof = save.current() if save is not None else None
     if proof:
-        student = Student(teacher, None, c["seed"])
+        student = Student(teacher, None, c["seed"], ranks=c.get("rank_grid"))
         opt = optimizer(student, c) if proof["step"] < c["steps"] else None
         start, tokens = save.restore(student, opt)
         if sum(r["n"] for u in corpus.units["train"][:start] for r in u["rows"]) != tokens:
@@ -76,7 +76,12 @@ def train(root, c, teacher, corpus, identity, exp):
         progress(root, "resume", start, c["steps"], tokens=tokens)
     else:
         progress(root, "svd", 0, c["calibration_tokens"])
-        student = initialize(teacher, corpus, c)
+        if "rank_transfer" in c:
+            from .rank_transfer import paired_initialization
+
+            student = paired_initialization(teacher, corpus, c, root, exp)
+        else:
+            student = initialize(teacher, corpus, c)
         opt = optimizer(student, c)
         start = tokens = 0
     history = root / "runs/steps.jsonl"
@@ -139,7 +144,7 @@ def prepare_export(root, c, teacher, corpus, identity, exp):
         info = read(receipt)
         if info["identity"] != identity:
             raise ValueError("wrong export")
-        student = Student(teacher, None).bfloat16()
+        student = Student(teacher, None, ranks=c.get("rank_grid")).bfloat16()
     else:
         student = train(root, c, teacher, corpus, identity, exp)
         check_space(root, 12)

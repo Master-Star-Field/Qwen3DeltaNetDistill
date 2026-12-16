@@ -76,15 +76,14 @@ def inputs(c, phase, *, data_config=None):
         Path(os.environ["OCC_DISTILL_WORKDIR"]) == root and not root.is_symlink(),
         "mismatched output path",
     )
-    identity = fingerprint(
-        {
-            "profile": c,
-            "code": source_hash(),
-            "release": release_sha,
-            "timing": sha(holdout),
-            "manifest": receipt,
-        }
-    )
+    fixed = dict(code=source_hash(), release=release_sha, timing=sha(holdout), manifest=receipt)
+    if "rank_transfer" in c:
+        from .rank_transfer import resolve
+
+        parent = fingerprint(dict(fixed, profile=profiles(True)[1]))
+        resolved = resolve(c, series, corpus, parent)
+        c.update(rank_grid=resolved["rank_grid"], rank_plan=resolved["rank_plan"])
+    identity = fingerprint(dict(fixed, profile=c))
     if phase in ("resume", "evaluate"):
         physical(root, series)
         require(
@@ -146,7 +145,7 @@ def prepare(root, identity, model, holdout, panel, dispatch, c, action):
         folder.mkdir(exist_ok=True, parents=True)
 
 
-def load_locked(root, teacher, identity):
+def load_locked(root, teacher, identity, ranks=None):
     out = root / "exports"
     info = read(out / "policy.json")
     if (
@@ -157,7 +156,7 @@ def load_locked(root, teacher, identity):
     ):
         raise ValueError("policy identity mismatch")
     validate_size(info["student"]["packed"], info["router"])
-    student = Student(teacher, None).bfloat16()
+    student = Student(teacher, None, ranks=ranks).bfloat16()
     restore(student, out / "packed.safetensors", info["student"]["packed"], packed=True)
     return student, info
 
@@ -179,7 +178,7 @@ def execute(root, c, corpus, panel, tk, identity, phase, exp):
         raise RuntimeError("one authorized BF16 CUDA worker required")
     teacher, _ = load_teacher(root)
     if phase == "evaluate":
-        student, info = load_locked(root, teacher, identity)
+        student, info = load_locked(root, teacher, identity, c.get("rank_grid"))
     else:
         student, receipt = prepare_export(root, c, teacher, corpus, identity, exp)
         info = run_router(root, c, teacher, student, corpus, receipt, exp)
@@ -214,18 +213,22 @@ def execute(root, c, corpus, panel, tk, identity, phase, exp):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
+    variant = parser.add_mutually_exclusive_group()
+    variant.add_argument(
         "--b-plus",
         action="store_true",
         help="Use the separate B+ recipe and original frozen corpus",
+    )
+    variant.add_argument(
+        "--b-rank", action="store_true", help="Use the sealed B+ train-only rank study"
     )
     mode = parser.add_mutually_exclusive_group()
     for k in ("execute", "resume", "train-only", "evaluate", "check-inputs"):
         mode.add_argument("--" + k, action="store_const", dest="phase", const=k)
     args = parser.parse_args()
     phase = args.phase or "check-inputs"
-    data_config, c = profiles(args.b_plus)
-    verified = inputs(c, phase, data_config=data_config) if args.b_plus else inputs(c, phase)
+    data_config, c = profiles(args.b_plus, rank=args.b_rank)
+    verified = inputs(c, phase, data_config=data_config) if "study" in c else inputs(c, phase)
     allowed, series, manifest, release, root, model, holdout, corpus, panel, tk, identity = verified
     if phase == "check-inputs":
         print("Verified local inputs", identity, "No GPU action or tracking.")

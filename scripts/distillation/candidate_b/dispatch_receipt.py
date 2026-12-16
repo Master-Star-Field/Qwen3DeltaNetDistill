@@ -12,7 +12,7 @@ from occ_distill.candidate_b.study import profiles
 
 
 def bind(observation, bundle, phase, workspace, now):
-    _, trial = profiles(bundle.get("profile") == "B+")
+    _, trial = profiles(bundle.get("profile") == "B+", rank=bundle.get("profile") == "B-rank")
     if (
         bundle.get("profile", "B") != trial["candidate"]
         or bundle.get("name", trial["name"]) != trial["name"]
@@ -53,6 +53,8 @@ def bind(observation, bundle, phase, workspace, now):
     if observation.get("task"):
         g["task"] = observation["task"]
         g["queue"] = observation["queue"]
+    if "single_job_approval" in observation:
+        g["single_job_approval"] = observation["single_job_approval"]
     g.update(
         name=trial["name"],
         phase=phase,

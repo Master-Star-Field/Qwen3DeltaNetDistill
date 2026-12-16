@@ -197,11 +197,20 @@ def online(root, c, identity):
                 candidate=c["candidate"],
                 steps=c["steps"],
                 tokens=c["tokens"],
-                ranks=str(c["ranks"]),
+                ranks=str(c.get("rank_grid", c["ranks"])),
                 identity=identity,
                 seed=c["seed"],
             )
         )
+        if "rank_transfer" in c:
+            exp.log_parameters(
+                {
+                    "ranks/parent": c["rank_transfer"]["parent"],
+                    "ranks/plan_sha256": fingerprint(c["rank_plan"]),
+                    "ranks/transfers": len(c["rank_plan"]["moves"]),
+                    "ranks/packed_bytes": c["rank_transfer"]["packed_bytes"],
+                }
+            )
         if "study" in c:
             exp.log_parameters(
                 {

@@ -80,7 +80,7 @@ def initialize(teacher, corpus, c):
             seen += ids.size(1)
     if seen != c["calibration_tokens"] or len(moments) != 144:
         raise ValueError("unexpected moment coverage")
-    return Student(teacher, moments, c["seed"])
+    return Student(teacher, moments, c["seed"], ranks=c.get("rank_grid"))
 
 
 def optimizer(student, c):

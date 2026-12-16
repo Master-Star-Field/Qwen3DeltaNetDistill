@@ -8,14 +8,36 @@ from statistics import fmean
 from .protocol import PROFILE, read, config, fingerprint
 
 PLUS = PROFILE.with_name("candidate_b_plus.json")
+RANK = PROFILE.with_name("candidate_b_rank.json")
 
 
-def profiles(plus=False):
+def profiles(plus=False, *, rank=False):
     """The first config authenticates the data. The second binds this particular worker."""
     base = config()
-    if not plus:
+    if plus and rank:
+        raise ValueError("select only one training recipe")
+    if not plus and not rank:
         return base, base
-    return extended(base, read(PLUS))
+    release, trial = extended(base, read(PLUS))
+    if rank:
+        recipe = read(RANK)
+        if (
+            recipe
+            != {
+                "schema": 1,
+                "name": "annekov_sid_noise_test_108",
+                "parent": trial["name"],
+                "tile": 32,
+                "score": "delta_answer_kl_per_MB",
+                "check_per_domain": 2,
+                "packed_bytes": 2631134260,
+            }
+            or trial["name"] != "annekov_sid_noise_test_107"
+        ):
+            raise ValueError("unexpected rank transfer recipe")
+        trial.update(candidate="B-rank", name=recipe["name"], rank_transfer=recipe)
+        trial["study"]["name"] = trial["name"]
+    return release, trial
 
 
 def extended(base, recipe):

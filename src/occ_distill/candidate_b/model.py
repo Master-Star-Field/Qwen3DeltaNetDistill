@@ -17,6 +17,27 @@ ELIGIBLE = (2, 3, 4, 5, 6)
 WIDTH = 32
 
 
+def check_grid(ranks):
+    """A transfer must preserve both factor shapes in aggregate and gate costs."""
+    if ranks is None:
+        return (RANKS,) * 8
+    grid = tuple(tuple(row) for row in ranks)
+    if len(grid) != 8 or any(
+        len(row) != len(RANKS) or any(type(r) is not int or r <= 0 for r in row) for row in grid
+    ):
+        raise ValueError("expected eight by six projection ranks")
+    for j, initial in enumerate(RANKS):
+        for eligible in (False, True):
+            delta = [row[j] - initial for g, row in enumerate(grid) if (g in ELIGIBLE) == eligible]
+            if (
+                any(x not in (-WIDTH, 0, WIDTH) for x in delta)
+                or sum(delta)
+                or delta.count(WIDTH) > 1
+            ):
+                raise ValueError("unbalanced or excessive transfer within a projection family")
+    return grid
+
+
 def route_tuple(route):
     route = tuple(route)
     if len(route) > 3 or tuple(sorted(set(route))) != route or not set(route).issubset(ELIGIBLE):
@@ -115,8 +136,10 @@ class StepProjection(nn.Module):
 
 
 class LoopCell(nn.Module):
-    def __init__(self, layers, group, moments, seed):
+    def __init__(self, layers, group, moments, seed, ranks=None):
         super().__init__()
+        if ranks is None:
+            ranks = RANKS
         self.first = 4 * group
         if len(layers) != 3 or any(
             t.linear_attn.layer_idx != self.first + i for i, t in enumerate(layers)
@@ -146,7 +169,7 @@ class LoopCell(nn.Module):
                 raise ValueError(f"unexpected matrix {path}")
             stats = None if moments is None else [moments[self.first + i, path] for i in range(3)]
             self.projections[path.split(".")[-1]] = StepProjection(
-                ws, stats, RANKS[j], seed + 100 * group + 3 * j, allow_skip=group in ELIGIBLE
+                ws, stats, ranks[j], seed + 100 * group + 3 * j, allow_skip=group in ELIGIBLE
             )
         self.mix = nn.Parameter(
             torch.zeros(2, device=layers[0].linear_attn.in_proj_a.weight.device)
@@ -178,13 +201,15 @@ class LoopCell(nn.Module):
 
 
 class Student(nn.Module):
-    def __init__(self, teacher, moments, seed=8123):
+    def __init__(self, teacher, moments, seed=8123, *, ranks=None):
         super().__init__()
+        self.rank_grid = check_grid(ranks)
         self.embedding = copy.deepcopy(teacher.embed_tokens)
         self.norm = copy.deepcopy(teacher.norm)
         self.attention = nn.ModuleList(copy.deepcopy(teacher.layers[4 * g + 3]) for g in range(8))
         self.cells = nn.ModuleList(
-            LoopCell(teacher.layers[4 * g : 4 * g + 3], g, moments, seed) for g in range(8)
+            LoopCell(teacher.layers[4 * g : 4 * g + 3], g, moments, seed, self.rank_grid[g])
+            for g in range(8)
         )
         # Only the five bridges that can actually run are allocated.
         dev = self.embedding.weight.device

@@ -130,6 +130,51 @@ def test_physical_reservations_and_queue_not_just_utilization():
         with pytest.raises(RuntimeError):
             admission.verify({**g, **change}, **options)
 
+    members = ["annekov_sid_noise_test_107", "annekov_sid_noise_test_108"]
+    nodes = {gpu: admission.digest(options["host"])}
+    old = [admission.digest(f"worker-{i}") for i in range(2, 7)]
+    nodes.update({admission.digest(str(i)): s for i, s in enumerate(old, 2)})
+    explicit = dict(
+        members=members,
+        job_id="abc",
+        gpu_sha256=gpu,
+        existing_workers=sorted(old),
+        manifest="source",
+        release="data",
+    )
+    for member in members:
+        six = dict(
+            g,
+            gpu_nodes=nodes,
+            allocated_or_reserved=list(nodes),
+            possible_concurrent=[],
+            name=member,
+        )
+        params = dict(options, name=member)
+        with pytest.raises(RuntimeError):
+            admission.verify(six, **params)
+        admission.verify(dict(six, single_job_approval=explicit), **params)
+        for change in (
+            dict(job_id="unrelated"),
+            dict(gpu_sha256=admission.digest("7")),
+            dict(existing_workers=old[1:]),
+            dict(manifest="another"),
+            dict(release="another"),
+            dict(members=members[::-1]),
+        ):
+            with pytest.raises(RuntimeError):
+                admission.verify(dict(six, single_job_approval={**explicit, **change}), **params)
+        allowed = dict(six, single_job_approval=explicit)
+        for change in (
+            dict(possible_concurrent=[gpu]),
+            dict(task="other"),
+            dict(allocated_or_reserved=[*nodes, admission.digest("7")]),
+        ):
+            with pytest.raises(RuntimeError):
+                admission.verify({**allowed, **change}, **params)
+        with pytest.raises(RuntimeError):
+            admission.verify(dict(allowed, name="test"), **options)
+
 
 def test_dispatch_rejects_duplicated_and_stale_queue():
     active = dict(status="running", id="task", name="sample", cwd="example")

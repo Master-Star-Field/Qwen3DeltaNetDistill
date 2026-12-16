@@ -49,6 +49,8 @@ def check_source(checkout, *, plus=False):
                 "configs/distillation/candidate_b_plus.json",
                 "src/occ_distill/candidate_b/study.py",
                 "cryri_runs/candidate_b_plus.yaml",
+                "configs/distillation/candidate_b_rank.json",
+                "src/occ_distill/candidate_b/rank_transfer.py",
             }
         )
     require(required <= set(files), "incomplete source manifest")
@@ -75,6 +77,38 @@ def check_queue(snapshot, job, name, cwd, task, now):
     )
     item = active[0]
     require((item["id"], item["name"], item["cwd"]) == (task, name, str(cwd)), "wrong serial task")
+
+
+def approved_extra_slot(grant, projected, *, gpu, name, phase):
+    """A single explicit exception can follow the same job and device across this pair."""
+    approval = grant.get("single_job_approval")
+    pair = ["annekov_sid_noise_test_107", "annekov_sid_noise_test_108"]
+    if (
+        not isinstance(approval, dict)
+        or phase != "execute"
+        or name not in pair
+        or len(projected) != 6
+        or grant["possible_concurrent"]
+        or len(grant["allocated_or_reserved"]) != 6
+        or grant.get("task")
+    ):
+        return False
+    # The dispatcher must explicitly bind the exception to all five pre-existing
+    # workers, the single new reservation, its assigned GPU and this exact build.
+    nodes = grant.get("gpu_nodes", {})
+    return (
+        len(set(nodes.values())) == 6
+        and nodes.get(gpu) == digest(grant["hostname"])
+        and approval
+        == {
+            "members": pair,
+            "job_id": grant["job_id"],
+            "gpu_sha256": gpu,
+            "existing_workers": sorted(v for k, v in nodes.items() if k != gpu),
+            "manifest": grant["manifest"],
+            "release": grant["release"],
+        }
+    )
 
 
 def verify(grant, *, now, host, gpu, name, workspace, manifest, release, phase):
@@ -104,7 +138,12 @@ def verify(grant, *, now, host, gpu, name, workspace, manifest, release, phase):
     reserved = set(grant["allocated_or_reserved"])
     projected = reserved.union(grant["possible_concurrent"])
     require(
-        gpu == grant["gpu_sha256"] and gpu in reserved and len(projected) <= 5,
+        gpu == grant["gpu_sha256"]
+        and gpu in reserved
+        and (
+            len(projected) <= 5
+            or approved_extra_slot(grant, projected, gpu=gpu, name=name, phase=phase)
+        ),
         "unknown physical GPU or cross-node five-card user limit exceeded",
     )
     require(
