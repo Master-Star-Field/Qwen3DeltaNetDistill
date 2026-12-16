@@ -1,0 +1,126 @@
+{
+  "ace": {
+    "repo": "Team-ACE/ToolACE",
+    "revision": "6bda777c88d21e5a204703c1ee45597a8fa4f734",
+    "license": "apache-2.0",
+    "readme_sha256": "4e82e47712cfdc0bc86b3b0c6b03f5f2f00a1ca54ccfa696276833743c85e460",
+    "card": "https://huggingface.co/datasets/Team-ACE/ToolACE/blob/main/README.md"
+  },
+  "agent4": {
+    "repo": "nvidia/Nemotron-SFT-Agentic-v4",
+    "revision": "18b60c5a9925a85b6c45a6b6ca53e57a18701a51",
+    "license": [
+      "openmdw-1.1"
+    ],
+    "readme_sha256": "c279622555ea714057c9bced57799656bc4512778d05cdeb343d6e64329c83be",
+    "card": "https://huggingface.co/datasets/nvidia/Nemotron-SFT-Agentic-v4/blob/main/README.md"
+  },
+  "agent2": {
+    "repo": "nvidia/Nemotron-SFT-Agentic-v2",
+    "revision": "7c804833427f633ccd53b582dbf02525fd680f78",
+    "license": [
+      "cc-by-4.0",
+      "apache-2.0",
+      "mit"
+    ],
+    "readme_sha256": "0c8eda1886256837995c0f51a80d50179eebcb36265096e222cfe7abbf7a6475",
+    "card": "https://huggingface.co/datasets/nvidia/Nemotron-SFT-Agentic-v2/blob/main/README.md"
+  },
+  "nm4": {
+    "repo": "nvidia/Nemotron-SFT-Math-v4",
+    "revision": "6ff59db36a066c3382c1febb8d0b4a87d14320c6",
+    "license": [
+      "cc-by-4.0",
+      "cc-by-sa-4.0"
+    ],
+    "readme_sha256": "c7639d64707c917b5e91e457012a6a2644e822c45628fd5a4eae1e28f8fb1915",
+    "card": "https://huggingface.co/datasets/nvidia/Nemotron-SFT-Math-v4/blob/main/README.md"
+  },
+  "fm": {
+    "repo": "HuggingFaceTB/finemath",
+    "revision": "e92b25a616738fe95dc186b64dfb19f9c8525594",
+    "license": "odc-by",
+    "readme_sha256": "77b9162c99fc6b5944da8793f18fb99c3b520ab7cdce0cc67ec8a1e47871da61",
+    "card": "https://huggingface.co/datasets/HuggingFaceTB/finemath/blob/main/README.md"
+  },
+  "fw": {
+    "repo": "HuggingFaceFW/fineweb-edu",
+    "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+    "license": "odc-by",
+    "readme_sha256": "a0cc8998a20499432b28b6575f3046b714938eb8e11b8d59a1d25ddf3716061e",
+    "card": "https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu/blob/main/README.md"
+  },
+  "cosmo": {
+    "repo": "HuggingFaceTB/cosmopedia",
+    "revision": "0ae6ec63f91742bd2d1eaef4f02232c55d719385",
+    "license": "apache-2.0",
+    "readme_sha256": "73c533fd5f9471d1a4bd24192b026b34d4e799e19bc2240324b0043faa023f49",
+    "card": "https://huggingface.co/datasets/HuggingFaceTB/cosmopedia"
+  },
+  "chat": {
+    "repo": "nvidia/Nemotron-SFT-Instruction-Following-Chat-v4",
+    "revision": "53cb67a8ecb33dc445f9f3a2d23460d02ec7c3c6",
+    "license": [
+      "openmdw-1.1"
+    ],
+    "readme_sha256": "bb0271c0211682d214963917feaead303e7c3c771a87456c0ed5cc89c9c92093",
+    "card": "https://huggingface.co/datasets/nvidia/Nemotron-SFT-Instruction-Following-Chat-v4"
+  },
+  "fever": {
+    "repo": "fever/fever",
+    "revision": "2a74f2909caf2b8656343aeb8203e50bf84dcb56",
+    "license": [
+      "cc-by-sa-3.0",
+      "gpl-3.0"
+    ],
+    "readme_sha256": "961d19d57aed24618b7f92db75f7fbf237262becea67bff7b9a42d94591522e2",
+    "card": "https://fever.ai/dataset/fever.html"
+  },
+  "cite": {
+    "repo": "zai-org/LongCite-45k",
+    "revision": "b776b01faf6e132a3d9cc373de1b46cd6630d772",
+    "license": "apache-2.0",
+    "readme_sha256": "f2e8f1533493ce1e17275b6273e706a64f6a466c6f9f92cba61e789f00d04117",
+    "card": "https://huggingface.co/datasets/zai-org/LongCite-45k"
+  },
+  "sci": {
+    "repo": "nvidia/Nemotron-SFT-Science-v2",
+    "revision": "4fc66ae8ebca85ae373c2cea343afa7108085e18",
+    "license": "cc-by-sa-4.0",
+    "readme_sha256": "6c1e8ee851778057802a58a0ce0f127441399a31b8ca156bbf29737b0aacf570",
+    "card": "https://huggingface.co/datasets/nvidia/Nemotron-SFT-Science-v2"
+  },
+  "igsm": {
+    "repo": "facebookresearch/iGSM",
+    "revision": "a1ed1d04600add811beb08b58d9912ed30999642",
+    "license": "MIT",
+    "card": "https://github.com/facebookresearch/iGSM"
+  },
+  "dm": {
+    "repo": "google-deepmind/mathematics_dataset",
+    "revision": "427f45075f84b8b9774950196ad63867ca20ffb3",
+    "license": "Apache-2.0",
+    "card": "https://github.com/google-deepmind/mathematics_dataset"
+  },
+  "mq": {
+    "repo": "StonyBrookNLP/musique",
+    "revision": "922ac98f19a201998dbdae6d7f2887a5258dbdeb",
+    "license": "CC-BY-4.0",
+    "card": "https://github.com/StonyBrookNLP/musique"
+  },
+  "ownTool": {
+    "repo": null,
+    "revision": null,
+    "license": null
+  },
+  "ownHist": {
+    "repo": null,
+    "revision": null,
+    "license": null
+  },
+  "ownMem": {
+    "repo": null,
+    "revision": null,
+    "license": null
+  }
+}

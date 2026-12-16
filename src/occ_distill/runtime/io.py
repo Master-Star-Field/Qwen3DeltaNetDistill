@@ -5,7 +5,27 @@ import json
 import time
 import uuid
 import hashlib
+import threading
 from pathlib import Path
+
+# Windows can delay releasing the destination handle even after another writer
+# has finished os.replace. Keep the lock local to publication, never encoding.
+_PUBLISH = threading.Lock()
+
+
+def _publish(temporary, path):
+    if os.name != "nt":
+        temporary.replace(path)
+        return
+    with _PUBLISH:
+        for attempt in range(10):
+            try:
+                temporary.replace(path)
+                return
+            except PermissionError:
+                if attempt == 9:
+                    raise
+                time.sleep(min(0.002 * 2**attempt, 0.1))
 
 
 def serialize(item):
@@ -25,14 +45,7 @@ def atomic_json(path, value):
 
     try:
         temporary.write_text(json.dumps(value, indent=2, allow_nan=False, default=serialize))
-        for attempt in range(8):
-            try:
-                temporary.replace(path)
-                break
-            except PermissionError:
-                if os.name != "nt" or attempt == 7:
-                    raise
-                time.sleep(0.002 * (attempt + 1))
+        _publish(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
 

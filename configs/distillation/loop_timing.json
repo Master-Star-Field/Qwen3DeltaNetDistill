@@ -1,0 +1,50 @@
+{
+  "teacher_revision": "4dcad63aff62cb87d86f5c7c7899cd438f95db53",
+  "teacher_config_sha256": "ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670",
+  "teacher_index_sha256": "dd658f6473d632af1e8d3c6ff07ffa54850e51cff7a40c4308df83aaa6e8b75a",
+  "teacher_shards": {
+    "model-00001.safetensors": "1699c4e8644a11a32d47b5b4a9f7b1aff7b2ab1d412e5854685f4b9bbaffce17",
+    "model-00002.safetensors": "117b6184c9fcc42fa7d04b9be71051836a0e97d74124f088376873528cc92c58",
+    "model-00003.safetensors": "6b61ac82b75315deff132976b6ba868916dc21aa923804502a8a37048bd2915c",
+    "model-00004.safetensors": "8f781d8539465af95888a8d40eaaaf26303d238306765f451f07c384d46c0b92",
+    "model-00005.safetensors": "88795ca86abc0a3967c32f64e20592fa1cf992cd2b164dfb560d0e1d94d25e21"
+  },
+  "active_groups": [
+    3,
+    4,
+    6,
+    7
+  ],
+  "evaluation_files": {
+    "tinyBenchmarks.pkl": "c3b6e426dfe7b100fe6d0ee960398e10a8763254bcead3be80cc6bc15abca284",
+    "data/evaluation/tiny-manifest.json": "9490382fabbd3738f81a80b0e68a05c5d43ee738d66cd22d759d37a247ea2886",
+    "data/evaluation/prepared.json": "ef0ddb355b3f77a7af45b14ca2babb54ff58d0ab07a48c29e5f4b528ad306a57",
+    "data/test.jsonl": "18c2e431cb0be81768c3c9c61b6edce63eee47e51b094235368fafc30f98fdd6",
+    "config/sources.lock.json": "d481a3c789dca2f0aae9452c13cd924246f6d383badc138564f9f568c500595c",
+    "config/evaluation.json": "067f8cb5be06f186f286f34dc4b1747b809a0c16397dc846f1941965290b4cd2"
+  },
+  "manifest_sha256": "8435b72825de37fbca5bc07275fce30662518c6d4a12550d4f2fed052713a687",
+  "pinned": {
+    "runs/loop-decision.json": "8357cc7926db4a66852a81974718e75a438968db40c7b38597c8bfcce29e47f7",
+    "runs/loop-quality.json": "0e7a00b29b5eab7081c49e65b6e5541e756f5d6393f01cb13aca4e480f4b7135",
+    "runs/evaluation/latency.json": "5883152d8a1f5b3bada7670af6a299f4d50cae6ecef7507518ab188daed458e4",
+    "runs/evaluation/provenance.json": "07acbc11ddef8fe9467f52e8323e6644c90440f51ad3351b2d0a593f9385da36",
+    "checkpoints/candidate-256/channel-selection.json": "806a8a83a468f7eddd237c06fc45cf624c7ac005ac20fe4cb18981b03a1dc43f",
+    "checkpoints/candidate-256/manifest.json": "91dc5e27d44c2cf9ce6d27e05b1ce96523db4f0d7726dd35cb17938ec48298e2",
+    "runs/evaluation/Full/tinyArc.json": "7a30a85872bd63c139ef35c21719762811b77aad9634c6850caa883e0ef884c0",
+    "runs/evaluation/Full/tinyHellaswag.json": "f918cf000fd43a177b3d5b852249fdc12833f7718eb68e5e46b3205845433dde",
+    "runs/evaluation/Full/tinyMMLU.json": "7cd2d8ab9003efd14a57640e68228d18d99ea1097b99785c5d09b53789326a42",
+    "runs/evaluation/Full/tinyTruthfulQA.json": "3ee200c818ecc7a9b79b3714fac5336e2989e59cdfe807dd3a1fc377b8773dc1",
+    "runs/evaluation/Full/tinyWinogrande.json": "240f83972ec0bda163b754643fa5b9814af3a8d4bac81f2692310aea8691ff38",
+    "runs/evaluation/Full/tinyGSM8k.json": "b7193ebdd7505ae51ae254d560e3db67c0a0453672d8036fbc007d8aac684887",
+    "runs/evaluation/Full/RULER.json": "72e537501ab7c39893083e8c9bdea6a746ffd1b780e55fa4353c7d37f0e167ef",
+    "runs/evaluation/OCC/tinyArc.json": "3bccf11eba5c1806533344ce2131d19ec688e14c26f933e17a7cfa4f51132b61",
+    "runs/evaluation/OCC/tinyHellaswag.json": "c9b2ad5b9ca9d0a7d5146606dd306a7d6a7730e80d9c94582ab687999db2dabf",
+    "runs/evaluation/OCC/tinyMMLU.json": "cd0c4a919b0345dc1c4f0c7f99bc6ff343af8b5c2ad74ef051a8034aa6a84faa",
+    "runs/evaluation/OCC/tinyTruthfulQA.json": "362c8b4a81c2c8f6998a4647837039e2cdca0393a1ffa35780686f29ac3351fc",
+    "runs/evaluation/OCC/tinyWinogrande.json": "2e960471c3f756da4ff6bf786caf938345bf67a9e51a180ca1680810db9d9858",
+    "runs/evaluation/OCC/tinyGSM8k.json": "b479a5578d61f5a43defd82778d483280efe0e6bc1d82f306bc266273b324d62",
+    "runs/evaluation/OCC/RULER.json": "ea33ff90d69f139cc5382ce592c04b38e3b95b56777fcf426caf57ec8042db1d",
+    "checkpoints/candidate-256/training.pt": "677c0f57a721184772cbf21160d7275083382f36f12bfd97e117217b85dbfe02"
+  }
+}

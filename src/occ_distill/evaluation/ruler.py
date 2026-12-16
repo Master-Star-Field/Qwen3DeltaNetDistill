@@ -1,4 +1,5 @@
 import json
+import hashlib
 
 from occ_distill.runtime.events import ROOT
 from occ_distill.evaluation.common import OUTPUT, progress, save_result
@@ -39,6 +40,9 @@ def run_ruler(engine, tokenizer, model_name):
                             task=task,
                             context_length=length,
                             prompt_tokens=len(prompt_ids),
+                            prompt_sha256=hashlib.sha256(
+                                json.dumps(prompt_ids).encode()
+                            ).hexdigest(),
                             score=score,
                             response=text,
                             targets=row["outputs"],

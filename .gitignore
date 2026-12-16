@@ -27,6 +27,14 @@ results/*
 # Distillation downloads, checkpoints and runtime artifacts.
 /artifacts/
 .venv-distill/
+.venv-b/
+/candidate-b-106/
+/private.tar
+/source.tar
+/bundle.json
+/source-manifest.json
+/release.sha256
+/release.json
 vendor/
 checkpoints/
 runs/

@@ -3,6 +3,8 @@ on: [push, pull_request]
 jobs:
   scaffold:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -10,7 +12,18 @@ jobs:
           python-version: '3.10'
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked --extra dev
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run pytest -q
-      - run: uv run occ --config configs/smoke.json --dry-run
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - name: Install CPU test dependencies
+        run: uv pip install --torch-backend cpu -r requirements/candidate-b-prepare.txt PyYAML==6.0.4 datasets==5.2.0 accelerate==1.15.0
+      - name: Run offline checks
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+          OCC_DISTILL_GPU_TESTS: "0"
+          COMET_MODE: disabled
+          HF_HUB_OFFLINE: "1"
+          HF_DATASETS_OFFLINE: "1"
+          OMP_NUM_THREADS: "4"
+        run: |
+          uv run --no-sync pytest -q
+          uv run --no-sync occ --config configs/smoke.json --dry-run

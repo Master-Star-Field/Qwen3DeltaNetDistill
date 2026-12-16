@@ -1,0 +1,21 @@
+container:
+  image: "cr.ai.cloud.ru/aicloud-base-images/cuda12.3-torch2-py310:0.0.37"
+  command: >-
+    bash scripts/distillation/run_paired_transfer.sh shared_split_vocab
+  environment:
+    COMET_API_KEY: "$COMET_API_KEY"
+    COMET_WORKSPACE: "$COMET_WORKSPACE"
+    COMET_PROJECT_NAME: "distill"
+    COMET_MODE: "online"
+    OCC_DISTILL_RUN_NAME: "$OCC_DISTILL_RUN_NAME"
+    OCC_ALLOWED_ROOT: "$OCC_ALLOWED_ROOT"
+    OCC_DISTILL_WORKDIR: "$OCC_DISTILL_WORKDIR"
+  work_dir: "$OCC_CHECKOUT"
+  run_from_copy: true
+  cry_copy_dir: "$OCC_COPY_ROOT"
+  exclude_from_copy: [".git", ".venv", ".venv-distill", ".codex-local", "artifacts", "results"]
+cloud:
+  region: "SR006"
+  instance_type: "a100plus.1gpu.80vG.12C.96G"
+  n_workers: 1
+  description: "annekov_sid_noise_test_62"

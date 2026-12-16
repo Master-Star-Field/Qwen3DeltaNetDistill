@@ -1,0 +1,465 @@
+{
+  "schema": 1,
+  "candidate": "B",
+  "name": "annekov_sid_noise_test_106",
+  "teacher": {
+    "teacher_revision": "4dcad63aff62cb87d86f5c7c7899cd438f95db53",
+    "teacher_config_sha256": "ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670",
+    "teacher_index_sha256": "dd658f6473d632af1e8d3c6ff07ffa54850e51cff7a40c4308df83aaa6e8b75a",
+    "teacher_shards": {
+      "model-00001.safetensors": "1699c4e8644a11a32d47b5b4a9f7b1aff7b2ab1d412e5854685f4b9bbaffce17",
+      "model-00002.safetensors": "117b6184c9fcc42fa7d04b9be71051836a0e97d74124f088376873528cc92c58",
+      "model-00003.safetensors": "6b61ac82b75315deff132976b6ba868916dc21aa923804502a8a37048bd2915c",
+      "model-00004.safetensors": "8f781d8539465af95888a8d40eaaaf26303d238306765f451f07c384d46c0b92",
+      "model-00005.safetensors": "88795ca86abc0a3967c32f64e20592fa1cf992cd2b164dfb560d0e1d94d25e21"
+    }
+  },
+  "seed": 8123,
+  "devices": "H100/A100 80 GB",
+  "min_free_GiB": 110,
+  "steps": 8000,
+  "tokens": 32768000,
+  "nonpad_tolerance": 0.02,
+  "calibration_tokens": 32768,
+  "checkpoint_interval": 400,
+  "validation_steps": [
+    400,
+    1600,
+    3200,
+    4800,
+    6400,
+    8000
+  ],
+  "chunk_tokens": 512,
+  "eval_chunk": 1024,
+  "max_batch": 16,
+  "projections": [
+    "in_proj_qkv",
+    "in_proj_z",
+    "out_proj",
+    "gate_proj",
+    "up_proj",
+    "down_proj"
+  ],
+  "ranks": [
+    128,
+    64,
+    256,
+    128,
+    256,
+    256
+  ],
+  "adapter_gate_width": 32,
+  "bridge_rank": 64,
+  "router": {
+    "unit": "one mask per request, prefix only after groups 0 and 1",
+    "groups_zero_based": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "skip_visit_one_based": 2,
+    "mask_count": 26,
+    "budgets": [
+      24,
+      23,
+      22,
+      21
+    ],
+    "mlp_bf16": [
+      5121,
+      128,
+      64
+    ],
+    "heads": "4 depth logits plus 4 risks times 15 single/pair coefficients. Triple extrapolation is disabled unless validated.",
+    "risk_names": [
+      "delta_KL",
+      "delta_CE_text",
+      "delta_CE_answer",
+      "task_failure"
+    ],
+    "target_mean_visits": [
+      23,
+      22
+    ],
+    "thresholds_design": {
+      "mean_delta_kl": 0.02,
+      "mean_delta_ce_all": 0.01,
+      "mean_delta_ce_answer": 0.02
+    },
+    "router_labels": {
+      "paired_1x2": 840,
+      "paired_1x3": 280,
+      "scored_paths": 5600
+    },
+    "fit": {
+      "epochs": 50,
+      "batch": 64,
+      "lr": 0.001,
+      "rank_weight": 0.25,
+      "classification_weight": 0.5,
+      "task_failure_scale": 0.02,
+      "threshold_grid": [
+        0.5,
+        0.75,
+        1,
+        1.25
+      ],
+      "min_confidence": [
+        0.5,
+        0.65,
+        0.8
+      ],
+      "min_calibration_support": 28,
+      "max_domain_multiplier": 2,
+      "task_proxy": "teacher-forced reference mismatch on answer tokens; closed MCQ decisions use the given options"
+    }
+  },
+  "optimizer": {
+    "name": "AdamW",
+    "warmup": 400,
+    "decay": "cosine to 10% of peak",
+    "clip_norm": 1,
+    "peak_lr": {
+      "loop": 0.000015,
+      "attention": 0.000001,
+      "tied": 3e-7,
+      "adapter_factors": 0.00009,
+      "gates_gain": 0.00009,
+      "bridge": 0.0005
+    },
+    "betas": [
+      0.9,
+      0.95
+    ],
+    "weight_decay": 0.01
+  },
+  "loss": {
+    "KD_text": 0.5,
+    "KD_answer": 0.5,
+    "answer_or_choice": 0.25,
+    "group_hidden_nmse": 0.1,
+    "state_nmse": 0.1,
+    "ffn_output_nmse": 0.05,
+    "short_self_kd": 0.25,
+    "short_skipped_group_nmse": 0.1,
+    "short_weight_start": 0.1,
+    "short_weight_end": 0.5,
+    "short_warmup": 1600
+  },
+  "schedule": [
+    {
+      "steps": [
+        1,
+        1600
+      ],
+      "one": 1600,
+      "two": 0,
+      "three": 0
+    },
+    {
+      "steps": [
+        1601,
+        4800
+      ],
+      "one": 1280,
+      "two": 1920,
+      "three": 0
+    },
+    {
+      "steps": [
+        4801,
+        8000
+      ],
+      "one": 640,
+      "two": 1600,
+      "three": 960
+    }
+  ],
+  "held_out_per_domain": {
+    "router_fit": 160,
+    "calibration": 80,
+    "dev": 80,
+    "independent": 80
+  },
+  "mixture": [
+    {
+      "key": "ace",
+      "source": "ace",
+      "domain": "tool",
+      "updates": 768,
+      "tokens": 2752512,
+      "buckets": {
+        "3584": 768,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "tool",
+      "source": "agent4",
+      "domain": "tool",
+      "updates": 640,
+      "tokens": 2293760,
+      "buckets": {
+        "3584": 640,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "knowledge",
+      "source": "agent4",
+      "domain": "tool",
+      "updates": 384,
+      "tokens": 1376256,
+      "buckets": {
+        "3584": 384,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "repeat",
+      "source": "ownTool",
+      "domain": "tool",
+      "updates": 512,
+      "tokens": 1835008,
+      "buckets": {
+        "3584": 512,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "contrast",
+      "source": "ownTool",
+      "domain": "tool",
+      "updates": 256,
+      "tokens": 917504,
+      "buckets": {
+        "3584": 256,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "graph",
+      "source": "igsm",
+      "domain": "math",
+      "updates": 800,
+      "tokens": 2867200,
+      "buckets": {
+        "3584": 800,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "dm",
+      "source": "dm",
+      "domain": "math",
+      "updates": 320,
+      "tokens": 1146880,
+      "buckets": {
+        "3584": 320,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "nm4",
+      "source": "nm4",
+      "domain": "math",
+      "updates": 480,
+      "tokens": 1720320,
+      "buckets": {
+        "3584": 480,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "fm",
+      "source": "fm",
+      "domain": "math",
+      "updates": 320,
+      "tokens": 1146880,
+      "buckets": {
+        "3584": 320,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "sci",
+      "source": "sci",
+      "domain": "know",
+      "updates": 640,
+      "tokens": 2293760,
+      "buckets": {
+        "3584": 640,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "fw",
+      "source": "fw",
+      "domain": "know",
+      "updates": 640,
+      "tokens": 2293760,
+      "buckets": {
+        "3584": 640,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "fever",
+      "source": "fever",
+      "domain": "fact",
+      "updates": 320,
+      "tokens": 1146880,
+      "buckets": {
+        "3584": 320,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "cosmo",
+      "source": "cosmo",
+      "domain": "fact",
+      "updates": 320,
+      "tokens": 1146880,
+      "buckets": {
+        "3584": 320,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "mq",
+      "source": "mq",
+      "domain": "search",
+      "updates": 320,
+      "tokens": 1146880,
+      "buckets": {
+        "3584": 320,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "search",
+      "source": "agent2",
+      "domain": "search",
+      "updates": 320,
+      "tokens": 1146880,
+      "buckets": {
+        "3584": 320,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "chat",
+      "source": "chat",
+      "domain": "format",
+      "updates": 240,
+      "tokens": 860160,
+      "buckets": {
+        "3584": 240,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "turn",
+      "source": "chat",
+      "domain": "format",
+      "updates": 200,
+      "tokens": 716800,
+      "buckets": {
+        "3584": 200,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "length",
+      "source": "chat",
+      "domain": "format",
+      "updates": 200,
+      "tokens": 716800,
+      "buckets": {
+        "3584": 200,
+        "8192": 0,
+        "16384": 0,
+        "32768": 0
+      }
+    },
+    {
+      "key": "cite",
+      "source": "cite",
+      "domain": "long",
+      "updates": 160,
+      "tokens": 2621440,
+      "buckets": {
+        "3584": 0,
+        "8192": 80,
+        "16384": 40,
+        "32768": 40
+      }
+    },
+    {
+      "key": "history",
+      "source": "ownHist",
+      "domain": "long",
+      "updates": 80,
+      "tokens": 1310720,
+      "buckets": {
+        "3584": 0,
+        "8192": 40,
+        "16384": 20,
+        "32768": 20
+      }
+    },
+    {
+      "key": "memory",
+      "source": "ownMem",
+      "domain": "long",
+      "updates": 80,
+      "tokens": 1310720,
+      "buckets": {
+        "3584": 0,
+        "8192": 40,
+        "16384": 20,
+        "32768": 20
+      }
+    }
+  ],
+  "packed_limit": 2772477952,
+  "dev_per_domain": 8,
+  "log_interval": 10
+}

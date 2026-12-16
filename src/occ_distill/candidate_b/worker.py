@@ -1,0 +1,217 @@
+"""Dispatch entry point for the prepared B release. Default operation is validation."""
+
+import gc
+import os
+import time
+import argparse
+from pathlib import Path
+
+import torch
+from safetensors.torch import load_file
+
+from .audit import BUNDLE, panel_ready, verify_lock, check_search, tokenizer_at, audit_prompts
+from .model import Student
+from .packing import restore, descriptor, validate_size
+from .routing import Router
+from .protocol import WORKTREE, sha, read, config, fingerprint
+from .admission import require, physical, exclusive, check_source
+from .artifacts import (
+    seal,
+    atomic,
+    online,
+    valid_env,
+    check_space,
+    source_hash,
+    check_teacher,
+    verify_training,
+)
+
+
+def inputs(c, phase):
+    allowed = physical(Path(os.environ["OCC_ALLOWED_ROOT"]))
+    require(allowed != allowed.parent, "invalid allowed root")
+    series = physical(Path(os.environ["OCC_B_SERIES"]), allowed)
+    checkout = physical(WORKTREE, allowed)
+    require(Path.cwd() == checkout, "expected source checkout")
+    receipt = check_source(checkout)
+    base = physical(series / "tri6_lag", allowed)
+    pointer = physical(base / "runs/model-path.txt", allowed)
+    model = Path(pointer.read_text().strip()).resolve(strict=True)
+    expected = allowed.parent / "artifacts/tri6_lag/hf/hub/models--occ-ai--OCC-4B/snapshots"
+    require(model == expected / c["teacher"]["teacher_revision"], "unapproved model location")
+    check_teacher(model, c)
+    data = physical(series / "candidate-b-106", allowed)
+    panel = physical(data / "evaluation", allowed)
+    panel_ready(panel, model)
+    release = physical(data / "release.json", data)
+    lock = read(release)
+    release_sha = sha(release)
+    require((checkout / "release.sha256").read_text().strip() == release_sha, "unapproved dataset")
+    corpus = verify_lock(data, c, lock)
+    tk = tokenizer_at(model)
+    require(fingerprint(audit_prompts(panel, tk)) == lock["prompts"], "unapproved prompts")
+    check_search(physical(series / BUNDLE, allowed), panel)
+    holdout = (base / "data/test.jsonl").resolve(strict=True)
+    require(allowed in holdout.parents and holdout.is_file(), "missing latency inputs")
+    root = series / c["name"]
+    require(
+        Path(os.environ["OCC_DISTILL_WORKDIR"]) == root and not root.is_symlink(),
+        "mismatched output path",
+    )
+    identity = fingerprint(
+        {
+            "profile": c,
+            "code": source_hash(),
+            "release": release_sha,
+            "timing": sha(holdout),
+            "manifest": receipt,
+        }
+    )
+    if phase in ("resume", "evaluate"):
+        physical(root, series)
+        require(
+            not (root / "COMPLETE").exists()
+            and read(root / "binding.json")["identity"] == identity,
+            "resume requires the original, incomplete job",
+        )
+        for k in ("runs", "checkpoints", "logs", "data", "tmp", "exports"):
+            physical(root / k, root)
+        require(
+            (root / "data/evaluation").resolve(strict=True) == panel
+            and (root / "data/test.jsonl").resolve(strict=True) == holdout
+            and (root / "runs/model-path.txt").read_text().strip() == str(model),
+            "changed resume inputs",
+        )
+        if phase == "evaluate":
+            require((root / "runs/independent.json").is_file(), "no completed locked router")
+            verify_training(root)
+    elif phase != "check-inputs":
+        require(not root.exists(), "fresh jobs require a new output path")
+    check_space(series, 48 if phase in ("resume", "evaluate") else c["min_free_GiB"])
+    return allowed, series, receipt, release_sha, root, model, holdout, corpus, panel, tk, identity
+
+
+def intended_action(root, phase):
+    """Resuming a training-only request must never opt the user into benchmarks."""
+    if phase not in ("resume", "evaluate"):
+        return phase
+    origin = read(root / "binding.json")["action"]
+    require(origin in ("execute", "train-only"), "unknown original action")
+    if phase == "evaluate":
+        require(
+            origin == "train-only" and (root / "TRAINED").is_file(),
+            "evaluation requires a sealed training-only job",
+        )
+        return "evaluate"
+    require(not (root / "TRAINED").exists(), "training already complete, use --evaluate")
+    return origin
+
+
+def prepare(root, identity, model, holdout, panel, dispatch, c, action):
+    if not root.exists():
+        root.mkdir()
+        for k in ("runs", "checkpoints", "logs", "data", "tmp", "exports"):
+            (root / k).mkdir()
+        (root / "data/test.jsonl").symlink_to(holdout)
+        (root / "data/evaluation").symlink_to(panel, target_is_directory=True)
+        (root / "runs/model-path.txt").write_text(str(model) + "\n")
+        atomic(
+            root / "binding.json",
+            dict(identity=identity, config=c, action=action, panel=sha(panel / "panel.json")),
+        )
+    atomic(root / "runs" / f"allocation-{time.time_ns()}.json", dispatch)
+    for key in ("TMPDIR", "TRITON_CACHE_DIR", "XDG_CACHE_HOME"):
+        folder = Path(os.environ[key])
+        require(
+            root in folder.parents and folder.resolve() == folder, "bad cache or temporary path"
+        )
+        folder.mkdir(exist_ok=True, parents=True)
+
+
+def load_locked(root, teacher, identity):
+    out = root / "exports"
+    info = read(out / "policy.json")
+    if (
+        info["student"]["identity"] != identity
+        or info["router"] != descriptor(out / "router.safetensors")
+        or info["calibration_sha"] != fingerprint(read(out / "calibration.json"))
+        or read(root / "runs/independent.json")["binding"] != fingerprint(info)
+    ):
+        raise ValueError("policy identity mismatch")
+    validate_size(info["student"]["packed"], info["router"])
+    student = Student(teacher, None).bfloat16()
+    restore(student, out / "packed.safetensors", info["student"]["packed"], packed=True)
+    return student, info
+
+
+def execute(root, c, corpus, panel, tk, identity, phase, exp):
+    from occ_distill.models.blocks import load_teacher
+    from occ_distill.evaluation.engine import Engine
+
+    from .train import prepare_export
+    from .evaluate import timings, run_evaluation
+    from .router_stage import run_router
+
+    torch.set_num_threads(6)
+    if (
+        not torch.cuda.is_available()
+        or torch.cuda.device_count() != 1
+        or not torch.cuda.is_bf16_supported()
+    ):
+        raise RuntimeError("one authorized BF16 CUDA worker required")
+    teacher, _ = load_teacher(root)
+    if phase == "evaluate":
+        student, info = load_locked(root, teacher, identity)
+    else:
+        student, receipt = prepare_export(root, c, teacher, corpus, identity, exp)
+        info = run_router(root, c, teacher, student, corpus, receipt, exp)
+        if phase == "train-only":
+            print(
+                "Training and policy frozen. Evaluation is a separate worker command.", flush=True
+            )
+            return
+    rotary = teacher.rotary_emb
+    del teacher
+    gc.collect()
+    torch.cuda.empty_cache()
+    router = Router().bfloat16()
+    router.load_state_dict(load_file(root / "exports/router.safetensors"), strict=True)
+    router.eval().requires_grad_(False)
+    run_evaluation(root, c, info, student, rotary, router, tk, panel, exp)
+    del student, router, rotary
+    gc.collect()
+    torch.cuda.empty_cache()
+    if not (root / "runs/timing/OCC.json").is_file():
+        original = Engine(root)
+        try:
+            timings(root, original, tk, "OCC", c, exp)
+        finally:
+            original.close()
+    atomic(root / "runs/progress.json", dict(phase="complete", done=c["steps"], total=c["steps"]))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    mode = parser.add_mutually_exclusive_group()
+    for k in ("execute", "resume", "train-only", "evaluate", "check-inputs"):
+        mode.add_argument("--" + k, action="store_const", dest="phase", const=k)
+    phase = parser.parse_args().phase or "check-inputs"
+    c = config()
+    allowed, series, manifest, release, root, model, holdout, corpus, panel, tk, identity = inputs(
+        c, phase
+    )
+    if phase == "check-inputs":
+        print("Verified local inputs", identity, "No GPU action or tracking.")
+        return
+    action = intended_action(root, phase)
+    valid_env(c)
+    with exclusive(allowed, series, manifest, release, c["name"], phase) as dispatch:
+        prepare(root, identity, model, holdout, panel, dispatch, c, action)
+        with online(root, c, identity) as exp:
+            execute(root, c, corpus, panel, tk, identity, action, exp)
+        seal(root, training_only=action == "train-only")
+        print("Verified completion", phase, flush=True)
+
+
+if __name__ == "__main__":
+    main()

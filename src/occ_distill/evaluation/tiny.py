@@ -5,9 +5,9 @@ from lm_eval.tasks import TaskManager
 from lm_eval.api.model import LM
 
 import torch
-import torch.nn.functional as F
 
 from occ_distill.evaluation.common import LOCK, OUTPUT, progress, save_result
+from occ_distill.models.tied_vocab import tied_scores
 
 
 class HarnessModel(LM):
@@ -76,7 +76,7 @@ class HarnessModel(LM):
                 for begin in range(0, len(rows), 64):
                     r = torch.tensor(rows[begin : begin + 64], device="cuda")
                     p = torch.tensor(positions[begin : begin + 64], device="cuda")
-                    logits = F.linear(hidden[r, p], self.engine.model.embed_tokens.weight).float()
+                    logits = tied_scores(self.engine.model.embed_tokens, hidden[r, p]).float()
                     target = ids[r, p + offset + 1]
                     values = logits.gather(1, target[:, None])[:, 0] - logits.logsumexp(-1)
                     scores.index_add_(0, r, values)

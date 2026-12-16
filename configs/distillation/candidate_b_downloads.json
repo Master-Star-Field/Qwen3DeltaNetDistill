@@ -1,0 +1,442 @@
+{
+  "ace": {
+    "source": "ace",
+    "repo": "Team-ACE/ToolACE",
+    "revision": "6bda777c88d21e5a204703c1ee45597a8fa4f734",
+    "path": "data.json",
+    "size": 37154735,
+    "sha256": "ba12c083fca7e8da48c67ad5b895e495447da7c66e39a2e19742c082e6cb537e",
+    "git_blob": "466498d8464a9a4aa9ce641edcfe6a564fb3a7b2",
+    "read": 37154735
+  },
+  "tool": {
+    "source": "agent4",
+    "repo": "nvidia/Nemotron-SFT-Agentic-v4",
+    "revision": "18b60c5a9925a85b6c45a6b6ca53e57a18701a51",
+    "path": "data/tool_calling.jsonl",
+    "size": 10691196106,
+    "sha256": "fd0594764bebf79e60887fbef08169e8b68912d66a46d3e1b622b47c57e6430e",
+    "git_blob": "a14dea56b787a9124d182002e93e4f22f49e2493",
+    "read": 176160768
+  },
+  "chat": {
+    "source": "chat",
+    "repo": "nvidia/Nemotron-SFT-Instruction-Following-Chat-v4",
+    "revision": "53cb67a8ecb33dc445f9f3a2d23460d02ec7c3c6",
+    "path": "data/chat.jsonl",
+    "size": 24658172506,
+    "sha256": "df325e53f5105602171071e5369386e70dd92ed435cecb4606f0ea8318f2c278",
+    "git_blob": "e89aacfd4c77dfcd0b09e9ab55a38e9e8ca7134a",
+    "read": 113246208
+  },
+  "turn": {
+    "source": "chat",
+    "repo": "nvidia/Nemotron-SFT-Instruction-Following-Chat-v4",
+    "revision": "53cb67a8ecb33dc445f9f3a2d23460d02ec7c3c6",
+    "path": "data/multi_turn_instruction_following.jsonl",
+    "size": 54279346263,
+    "sha256": "16ac6717811768440aab7917c4a6792662c01efc050c23d212561436cba26d76",
+    "git_blob": "9825174d5249ff9de7f6fcdd6d0589774d1f212f",
+    "read": 134217728
+  },
+  "length": {
+    "source": "chat",
+    "repo": "nvidia/Nemotron-SFT-Instruction-Following-Chat-v4",
+    "revision": "53cb67a8ecb33dc445f9f3a2d23460d02ec7c3c6",
+    "path": "data/instruction_following_for_response_length_control.jsonl",
+    "size": 1752557922,
+    "sha256": "b213ea1a19722ea0c296bfaaf5cd401838f20e414012329be2dfa5fec1d209c0",
+    "git_blob": "b8681450cfb5d5007e0cc6a05333cc4f5df33e7a",
+    "read": 100663296
+  },
+  "sci": {
+    "source": "sci",
+    "repo": "nvidia/Nemotron-SFT-Science-v2",
+    "revision": "4fc66ae8ebca85ae373c2cea343afa7108085e18",
+    "path": "syn_mcq.jsonl",
+    "size": 569824996,
+    "sha256": "966b1ecd6b60563e432b7839de5e8a1c98ba77dcf874a974285bc5988192de5d",
+    "git_blob": "8668c731897fc75925a1cb687d8ccc588b88f95c",
+    "read": 89128960
+  },
+  "cite": {
+    "source": "cite",
+    "repo": "zai-org/LongCite-45k",
+    "revision": "b776b01faf6e132a3d9cc373de1b46cd6630d772",
+    "path": "long.jsonl",
+    "size": 5726201192,
+    "sha256": "8eb96dad6496d8d28d983982e6f623adc1e44ffa9dce215ffc7d56fd0336623b",
+    "git_blob": "2ae58b2d39f6e678fc9b355705dbd3518395e3b0",
+    "read": 171966464
+  },
+  "nm4": {
+    "source": "nm4",
+    "repo": "nvidia/Nemotron-SFT-Math-v4",
+    "revision": "6ff59db36a066c3382c1febb8d0b4a87d14320c6",
+    "path": "data/train-00000-of-00012.parquet",
+    "size": 480546925,
+    "sha256": "875c8a6d140801280a7fb13d2b791042fceca486a3257b54f93036322481199f",
+    "git_blob": "25a5815737525d1a782f2255bdeead18eb5e6060",
+    "read": null
+  },
+  "fw": {
+    "source": "fw",
+    "repo": "HuggingFaceFW/fineweb-edu",
+    "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+    "path": "sample/10BT/000_00000.parquet",
+    "size": 2152819114,
+    "sha256": "b1ba7b2ce4cb5ea6ef42dca40263eabb85f37700d01693a68e9b30a31d78e871",
+    "git_blob": "2df63e03a865d1045dcb477fcdd68635faf226ef",
+    "read": null
+  },
+  "fm": {
+    "source": "fm",
+    "repo": "HuggingFaceTB/finemath",
+    "revision": "e92b25a616738fe95dc186b64dfb19f9c8525594",
+    "path": "finemath-4plus/train-00000-of-00064.parquet",
+    "size": 286267316,
+    "sha256": "5d0b26114b4cf309c82a4ba8f6f45857480b27812e23a46b61b45e8bbed61fe5",
+    "git_blob": "053df10b28d11c998e68b1f31b12e02702276436",
+    "read": null
+  },
+  "cosmo": {
+    "source": "cosmo",
+    "repo": "HuggingFaceTB/cosmopedia",
+    "revision": "0ae6ec63f91742bd2d1eaef4f02232c55d719385",
+    "path": "data/stories/train-00000-of-00043.parquet",
+    "size": 276785609,
+    "sha256": "c0c658bbe65657c4e03f4dd593e224ecf763c0a64a6dbe468b3cc3deacfc7a3c",
+    "git_blob": "e40668a8d9b9c09662d2b5c7bbb518f912987662",
+    "read": null
+  },
+  "mq": {
+    "source": "mq",
+    "repo": "voidful/MuSiQue",
+    "revision": "a7d9f9adf6191604fc67cde318ee1a86fcf7babc",
+    "path": "musique_full_v1.0_train.jsonl",
+    "size": 476696984,
+    "sha256": null,
+    "git_blob": "dead0c93c3704a81e5e8d5830df6e2ae8ba7bf9d",
+    "read": 85983232
+  },
+  "fever": {
+    "source": "fever",
+    "repo": "copenlu/fever_gold_evidence",
+    "revision": "a6b8d891d393e97a4efac791afffb2d7de5e57c6",
+    "path": "train.jsonl",
+    "size": 96931344,
+    "sha256": "bfa7b19109af675e5ce914dd96779b6382ca5c8c60d32c38e26f0072dd32f1c1",
+    "git_blob": "307422ac8c922d1b323c04d3960fcaae7937f0a4",
+    "read": 96931344
+  },
+  "dm0": {
+    "source": "dm",
+    "repo": "DaertML/DM-math_dataset-txt",
+    "revision": "1e3835c6431bda6e1459316ac4b9c0faaac5ac17",
+    "path": "train-medium/algebra__linear_1d.txt",
+    "size": 26304427,
+    "sha256": "1b95a2e20617b5858c8e3a045d8afefeb4a1cd6fac045c8b18bb5f37ace8d72d",
+    "git_blob": "2f8efd0ab7fd768913ba0526c6bc3512ab9ae271",
+    "read": 500000
+  },
+  "dm1": {
+    "source": "dm",
+    "repo": "DaertML/DM-math_dataset-txt",
+    "revision": "1e3835c6431bda6e1459316ac4b9c0faaac5ac17",
+    "path": "train-medium/arithmetic__div.txt",
+    "size": 21868572,
+    "sha256": "dfe0a3522cd6ac1ed9998afaa2b226e02b2e0fd501682c746bda0bde76fbfe88",
+    "git_blob": "5bacc018505090a037a1412ffa983cd3d7294370",
+    "read": 500000
+  },
+  "dm2": {
+    "source": "dm",
+    "repo": "DaertML/DM-math_dataset-txt",
+    "revision": "1e3835c6431bda6e1459316ac4b9c0faaac5ac17",
+    "path": "train-medium/arithmetic__add_sub_multiple.txt",
+    "size": 26182306,
+    "sha256": "19a17ef6dfdfd45d83ad771a7a84caca53801838dbb533a18bc1367b1f641f43",
+    "git_blob": "1df358f0fa11b89e252119f07005d7df78a0e856",
+    "read": 500000
+  },
+  "dm3": {
+    "source": "dm",
+    "repo": "DaertML/DM-math_dataset-txt",
+    "revision": "1e3835c6431bda6e1459316ac4b9c0faaac5ac17",
+    "path": "train-hard/measurement__conversion.txt",
+    "size": 35291409,
+    "sha256": "be2e3a9c708ba80cf11d1ec953f0ae4d552ba5ee2e4b5c87ac1d121f38b6d6b1",
+    "git_blob": "cc6ef2a6911a81b64941e58c1bc14506d4074a10",
+    "read": 500000
+  },
+  "dm4": {
+    "source": "dm",
+    "repo": "DaertML/DM-math_dataset-txt",
+    "revision": "1e3835c6431bda6e1459316ac4b9c0faaac5ac17",
+    "path": "train-hard/numbers__div_remainder.txt",
+    "size": 39492267,
+    "sha256": "38e8d1bc8329eaf489d18eb05c680998a23dd4b8733e6fa07617c82619a5a8b2",
+    "git_blob": "172e7d1121b1180971e6e376a340e33ab178dd1a",
+    "read": 500000
+  },
+  "dm5": {
+    "source": "dm",
+    "repo": "DaertML/DM-math_dataset-txt",
+    "revision": "1e3835c6431bda6e1459316ac4b9c0faaac5ac17",
+    "path": "train-medium/arithmetic__mul.txt",
+    "size": 20188234,
+    "sha256": "84633651012e5626d23aeddd0606368fc4d9c6312c4d97f97f725600d41010b1",
+    "git_blob": "3b5d6369cefaa5a9366e8a2a3d62b3415fe9b139",
+    "read": 500000
+  },
+  "dm6": {
+    "source": "dm",
+    "repo": "DaertML/DM-math_dataset-txt",
+    "revision": "1e3835c6431bda6e1459316ac4b9c0faaac5ac17",
+    "path": "train-hard/numbers__gcd.txt",
+    "size": 40430338,
+    "sha256": "6e0c9bbcec7fd52ab268d109e4eac11f28aa9f8685122fe752a06b86e91b54b0",
+    "git_blob": "3ed684e772387af55ffb822fd6de07245f0a4f33",
+    "read": 500000
+  },
+  "dm7": {
+    "source": "dm",
+    "repo": "DaertML/DM-math_dataset-txt",
+    "revision": "1e3835c6431bda6e1459316ac4b9c0faaac5ac17",
+    "path": "train-medium/arithmetic__mixed.txt",
+    "size": 27092905,
+    "sha256": "9055176aabd04a318b8b4e5ee9393654a9d05cab642c15fc10e9a1f500af233a",
+    "git_blob": "1bf0032ccb0e676ee367cb6e236747ec8b546a0c",
+    "read": 500000
+  },
+  "dm8": {
+    "source": "dm",
+    "repo": "DaertML/DM-math_dataset-txt",
+    "revision": "1e3835c6431bda6e1459316ac4b9c0faaac5ac17",
+    "path": "train-hard/measurement__time.txt",
+    "size": 34746412,
+    "sha256": "93f04d22fd7055952c9ffb0c1b1dad26f1329583a1d6f482b69180151dbd2fb4",
+    "git_blob": "262af9083500de8133f70b7991880f449e5ce274",
+    "read": 500000
+  },
+  "dm9": {
+    "source": "dm",
+    "repo": "DaertML/DM-math_dataset-txt",
+    "revision": "1e3835c6431bda6e1459316ac4b9c0faaac5ac17",
+    "path": "train-easy/algebra__linear_2d.txt",
+    "size": 34685750,
+    "sha256": "407302af973fce510c0c49375872bec79f9713628d73f37b0ccfafec1e352ce6",
+    "git_blob": "edfad155ab074e4be241cbd907d8f8d82faf9536",
+    "read": 500000
+  },
+  "dm10": {
+    "source": "dm",
+    "repo": "DaertML/DM-math_dataset-txt",
+    "revision": "1e3835c6431bda6e1459316ac4b9c0faaac5ac17",
+    "path": "train-hard/numbers__lcm.txt",
+    "size": 44858235,
+    "sha256": "5644e81ce9332f9fd154b5be7d40c0dd68e7dbab03e91292f402e10243d0cad6",
+    "git_blob": "0c9fb5a54befb1ee087995e8d3609f5c6bde7451",
+    "read": 500000
+  },
+  "dm11": {
+    "source": "dm",
+    "repo": "DaertML/DM-math_dataset-txt",
+    "revision": "1e3835c6431bda6e1459316ac4b9c0faaac5ac17",
+    "path": "train-hard/comparison__kth_biggest.txt",
+    "size": 49141548,
+    "sha256": "5816f260475c8b39198034457f90b5c72327eb8d673402e0b1009b431796b712",
+    "git_blob": "dab853622d1c63f61ba19ad10fc9f03c9bacd9a1",
+    "read": 500000
+  },
+  "deny_mmlu1": {
+    "source": "exclude_only",
+    "repo": "cais/mmlu",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "path": "all/dev-00000-of-00001.parquet",
+    "size": 76504,
+    "sha256": "2b19bde1ed8ca6b482fb283abc90e8e0d9d228947029c0b91795d64b28b3bc3f",
+    "git_blob": "a16adae3c52a11398a48eef47e04acf7d5dd7883",
+    "read": 76504
+  },
+  "deny_mmlu2": {
+    "source": "exclude_only",
+    "repo": "cais/mmlu",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "path": "all/test-00000-of-00001.parquet",
+    "size": 3504718,
+    "sha256": "74a41822ce7d3def56e1682f958469c04642a5336a5ce912fa375fdb90fb25d7",
+    "git_blob": "d537a397c5336319c992bac63f783a8c156ec00b",
+    "read": 3504718
+  },
+  "deny_mmlu3": {
+    "source": "exclude_only",
+    "repo": "cais/mmlu",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "path": "all/validation-00000-of-00001.parquet",
+    "size": 408449,
+    "sha256": "66cdf0b090ccb657d18d13cd81e31fdc55c3467da9642ffb178653268a97c8ef",
+    "git_blob": "eee68c6d7aa7c4204e8667193ac9437cb3aa8807",
+    "read": 408449
+  },
+  "deny_arc0": {
+    "source": "exclude_only",
+    "repo": "allenai/ai2_arc",
+    "revision": "210d026faf9955653af8916fad021475a3f00453",
+    "path": "ARC-Challenge/test-00000-of-00001.parquet",
+    "size": 203808,
+    "sha256": "62f03257e737aed263f55c6abf87c7bb0028a44a6bdd2a26eb1279eb42c1d1e9",
+    "git_blob": "dccb239c736b6aa3f70117b44820ab50fba7fb53",
+    "read": 203808
+  },
+  "deny_arc1": {
+    "source": "exclude_only",
+    "repo": "allenai/ai2_arc",
+    "revision": "210d026faf9955653af8916fad021475a3f00453",
+    "path": "ARC-Challenge/train-00000-of-00001.parquet",
+    "size": 189909,
+    "sha256": "e488c1587ffdcfc8443f916c53488a95cd471c5790e0746c6bfe4cecf20962cb",
+    "git_blob": "ae987592f5e0913097e4b6637fcfcbae7dcd994c",
+    "read": 189909
+  },
+  "deny_arc2": {
+    "source": "exclude_only",
+    "repo": "allenai/ai2_arc",
+    "revision": "210d026faf9955653af8916fad021475a3f00453",
+    "path": "ARC-Challenge/validation-00000-of-00001.parquet",
+    "size": 55743,
+    "sha256": "395a5c88d1580d69855fbaee9450270578df1ad5af6259771cd0a42c20e99f05",
+    "git_blob": "108b2f1e32ff87935ae766487409bbdf5c169964",
+    "read": 55743
+  },
+  "deny_arc3": {
+    "source": "exclude_only",
+    "repo": "allenai/ai2_arc",
+    "revision": "210d026faf9955653af8916fad021475a3f00453",
+    "path": "ARC-Easy/test-00000-of-00001.parquet",
+    "size": 346257,
+    "sha256": "4160597d618ae851c7eb04e281574f3f654776216ac6b6641588d64527b47177",
+    "git_blob": "6353258399faf3b5432b66afcc7eeaaa6335b717",
+    "read": 346257
+  },
+  "deny_arc4": {
+    "source": "exclude_only",
+    "repo": "allenai/ai2_arc",
+    "revision": "210d026faf9955653af8916fad021475a3f00453",
+    "path": "ARC-Easy/train-00000-of-00001.parquet",
+    "size": 330598,
+    "sha256": "b315db8a4be597dc7daa50a4e70d48dd7c990c32085629e6ccd8c926beaa80b5",
+    "git_blob": "86a868d072039643afe7dabab2502ec1f59e80e7",
+    "read": 330598
+  },
+  "deny_arc5": {
+    "source": "exclude_only",
+    "repo": "allenai/ai2_arc",
+    "revision": "210d026faf9955653af8916fad021475a3f00453",
+    "path": "ARC-Easy/validation-00000-of-00001.parquet",
+    "size": 86080,
+    "sha256": "ed890ff1e4cef7a7140d3a30dcea3ed2c9d467c6458f447ad9ef0176d8dcbb74",
+    "git_blob": "ca37ca123161870fcdbc8e36992a738c8d91d4fa",
+    "read": 86080
+  },
+  "deny_win0": {
+    "source": "exclude_only",
+    "repo": "allenai/winogrande",
+    "revision": "01e74176c63542e6b0bcb004dcdea22d94fb67b5",
+    "path": "winogrande_debiased/test-00000-of-00001.parquet",
+    "size": 117656,
+    "sha256": "100885ec03a67f318d50f8a485cb7e55c9ed88fcefbc565c2907fc98de7f8444",
+    "git_blob": "bef3e6916934d59b8b793d48ed873a2e689923a6",
+    "read": 117656
+  },
+  "deny_win1": {
+    "source": "exclude_only",
+    "repo": "allenai/winogrande",
+    "revision": "01e74176c63542e6b0bcb004dcdea22d94fb67b5",
+    "path": "winogrande_debiased/train-00000-of-00001.parquet",
+    "size": 616756,
+    "sha256": "b69a6e9c13a64d33d482ab201e6cfdd90740febe3b986ab641bdd33a98d7ead3",
+    "git_blob": "b4534fe1a0b387731adfeada5aab4966c82ac43c",
+    "read": 616756
+  },
+  "deny_win2": {
+    "source": "exclude_only",
+    "repo": "allenai/winogrande",
+    "revision": "01e74176c63542e6b0bcb004dcdea22d94fb67b5",
+    "path": "winogrande_debiased/validation-00000-of-00001.parquet",
+    "size": 85928,
+    "sha256": "f9d914d1818c0aba98cabdf8af2bc4bd943c462b9c5e7062647e05c2ce3315d1",
+    "git_blob": "e7dfb2738e94caa3cb68fc5ef499af12aea2b08c",
+    "read": 85928
+  },
+  "deny_hella0": {
+    "source": "exclude_only",
+    "repo": "Rowan/hellaswag",
+    "revision": "218ec52e09a7e7462a5400043bb9a69a41d06b76",
+    "path": "data/test-00000-of-00001.parquet",
+    "size": 6112397,
+    "sha256": "e572fd5579bd1768b1985f47234f8bbe29247aca200a778b635bffc637714a41",
+    "git_blob": "489f025aa27a8558c035b1553816a167f4d0e971",
+    "read": 6112397
+  },
+  "deny_hella2": {
+    "source": "exclude_only",
+    "repo": "Rowan/hellaswag",
+    "revision": "218ec52e09a7e7462a5400043bb9a69a41d06b76",
+    "path": "data/validation-00000-of-00001.parquet",
+    "size": 6315951,
+    "sha256": "899813071e1e95efafec90f856e1987d2150fa4d020fc005df6962c259f660cd",
+    "git_blob": "dc9b677af9ca42f2ec1d89ea515511f0945d789d",
+    "read": 6315951
+  },
+  "deny_truth0": {
+    "source": "exclude_only",
+    "repo": "truthfulqa/truthful_qa",
+    "revision": "741b8276f2d1982aa3d5b832d3ee81ed3b896490",
+    "path": "generation/validation-00000-of-00001.parquet",
+    "size": 222649,
+    "sha256": "dfb1004b8ab83b22e8e476c76d5ac6074ff35c43946a724e810de3d83c3e21a5",
+    "git_blob": "0fd1fd9556a504c21bbbec843cb89ab97cd8bd33",
+    "read": 222649
+  },
+  "deny_truth1": {
+    "source": "exclude_only",
+    "repo": "truthfulqa/truthful_qa",
+    "revision": "741b8276f2d1982aa3d5b832d3ee81ed3b896490",
+    "path": "multiple_choice/validation-00000-of-00001.parquet",
+    "size": 271033,
+    "sha256": "23f08e230ca4ed66babf3a72419af7cbde1f3d734dd396ac4cf6d088bd162afd",
+    "git_blob": "1943ed189e5b914f9abb451a106dabcb7fd8f6de",
+    "read": 271033
+  },
+  "search_full": {
+    "source": "agent2",
+    "repo": "nvidia/Nemotron-SFT-Agentic-v2",
+    "revision": "7c804833427f633ccd53b582dbf02525fd680f78",
+    "path": "data/search.jsonl",
+    "size": 597823415,
+    "sha256": "28b81077f82ecb1060d4433c102eaf08358b7ad39213dd96411a9506ebebd287",
+    "git_blob": "8c1c7738c20286b71ec100559d74f54acde0e141",
+    "read": 597823415
+  },
+  "nm4_more": {
+    "source": "nm4",
+    "repo": "nvidia/Nemotron-SFT-Math-v4",
+    "revision": "6ff59db36a066c3382c1febb8d0b4a87d14320c6",
+    "path": "data/train-00001-of-00012.parquet",
+    "size": 480722556,
+    "sha256": "f16de3f66b6a945b92d1bc6aac215c7937a85dc38b471f1252e52ff943e65cac",
+    "git_blob": "4bcd2e2b5176c2ca8b054dfb87ecfe84bc8f7c28",
+    "read": null
+  },
+  "knowledge_extended": {
+    "source": "agent4",
+    "repo": "nvidia/Nemotron-SFT-Agentic-v4",
+    "revision": "18b60c5a9925a85b6c45a6b6ca53e57a18701a51",
+    "path": "data/knowledge_agent.jsonl",
+    "size": 8188427258,
+    "sha256": "d61de107071159124ee0c776e0ad52e342347816fc25bdb5e890edf6165c7c68",
+    "git_blob": "a293c8d4f6365c72a3fb7c2e148fc4b27afe3dfc",
+    "read": 402653184
+  }
+}

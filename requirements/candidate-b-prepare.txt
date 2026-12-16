@@ -1,0 +1,12 @@
+# CPU tooling used for the local release and offline tests (Python 3.10).
+# On a GPU worker use distillation-linux.lock in its own environment.
+requests==2.34.2
+torch==2.14.1
+transformers==5.20.2
+safetensors==0.8.0
+tokenizers==0.23.3
+numpy==2.2.6
+pyarrow==25.0.1
+Jinja2==3.1.6
+pytest==9.2.0
+ruff==0.17.6

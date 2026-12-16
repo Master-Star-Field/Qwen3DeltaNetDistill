@@ -16,12 +16,15 @@ from occ_distill.models.blocks import (
 )
 from occ_distill.runtime.events import ROOT
 from occ_distill.models.full_width import FullWidthDecoder, selected_variant
+from occ_distill.models.loop_delta import ARCHITECTURE, make_groups, load_meta_groups
 
 
 def load_variant(checkpoint, group_id):
-    model, config = load_teacher(ROOT)
     folder = Path(checkpoint)
     choices = json.loads((folder / "channel-selection.json").read_text())
+    if choices.get("architecture") == ARCHITECTURE:
+        return load_full_network(ROOT, checkpoint, active_groups=[group_id])
+    model, config = load_teacher(ROOT)
     saved = torch.load(folder / "training.pt", map_location="cpu", mmap=True, weights_only=True)
 
     variant = selected_variant(choices)
@@ -36,6 +39,8 @@ def load_variant(checkpoint, group_id):
                 if key.startswith(prefix)
             }
         )
+        if choices.get("wrr_loop_ffn", False):
+            block.set_wrr_loop_ffn(True)
         model.layers[idx] = block.eval().requires_grad_(False)
         model.layers = torch.nn.ModuleList([*model.layers[: idx + 1], *model.layers[idx + 3 :]])
         return model
@@ -65,27 +70,83 @@ def load_variant(checkpoint, group_id):
     return model
 
 
-def full_network_groups(teacher, checkpoint):
+def full_network_groups(teacher, checkpoint, *, active_groups=None, compact_loop=False):
     folder = Path(checkpoint)
     choices = json.loads((folder / "channel-selection.json").read_text())
-    variant = selected_variant(choices)
+    is_loop = choices.get("architecture") == ARCHITECTURE
+    if compact_loop and not is_loop:
+        raise ValueError("Compact loading requires a Loop checkpoint")
+    variant = "loop_delta" if is_loop else selected_variant(choices)
     if variant is None:
         raise ValueError("Full-network recovery requires full-width replacement blocks")
     saved = torch.load(folder / "training.pt", map_location="cpu", mmap=True, weights_only=True)
+    active = choices.get("active_groups", list(range(8)))
+    if not active or sorted(set(active)) != active or any(g not in range(8) for g in active):
+        raise ValueError(f"Invalid active groups: {active}")
+    if active_groups is not None:
+        if not active_groups or sorted(set(active_groups)) != active_groups:
+            raise ValueError(f"Invalid requested groups: {active_groups}")
+        if not set(active_groups) <= set(active):
+            raise ValueError("Requested replacement weights are absent from this checkpoint")
+        active = active_groups
+        active_keys = {str(group) for group in active}
+        saved = {
+            "groups": {
+                key: value
+                for key, value in saved["groups"].items()
+                if key.partition(".")[0] in active_keys
+            }
+        }
+    if is_loop:
+        if compact_loop:
+            groups = load_meta_groups(
+                teacher, {**choices, "active_groups": active}, saved["groups"]
+            )
+            return groups, variant
+        groups = make_groups(teacher, {**choices, "active_groups": active}, initialize=False)
+        groups.load_state_dict(saved["groups"], strict=True)
+        return groups.eval().requires_grad_(False), variant
     groups = torch.nn.ModuleList(
         torch.nn.ModuleList([FullWidthDecoder(teacher.layers[4 * group], variant)])
+        if group in active
+        else torch.nn.ModuleList()
         for group in range(8)
     )
     groups.load_state_dict(saved["groups"], strict=True)
+    if choices.get("wrr_loop_ffn", False):
+        for group in groups:
+            for block in group:
+                block.set_wrr_loop_ffn(True)
     return groups, variant
 
 
-def load_full_network(root, checkpoint):
-    model, _ = load_teacher(root)
-    groups, _ = full_network_groups(model, checkpoint)
-    model.layers = torch.nn.ModuleList(
-        layer for g, group in enumerate(groups) for layer in (group[0], model.layers[4 * g + 3])
+def load_full_network(root, checkpoint, *, active_groups=None, compact_loop=None):
+    """Load frozen Loop weights directly. False retains the original reference loader."""
+    choices = json.loads((Path(checkpoint) / "channel-selection.json").read_text())
+    if compact_loop is None:
+        compact_loop = choices.get("architecture") == ARCHITECTURE
+    elif type(compact_loop) is not bool:
+        raise ValueError("compact_loop must be a boolean or None")
+    active = (
+        choices.get("active_groups", list(range(8))) if active_groups is None else active_groups
     )
+    if not active or sorted(set(active)) != active or any(g not in range(8) for g in active):
+        raise ValueError(f"Invalid active groups: {active}")
+    if compact_loop and choices.get("architecture") != ARCHITECTURE:
+        raise ValueError("Compact loading requires a Loop checkpoint")
+    offsets = (0, 1, 2) if compact_loop else (1, 2)
+    skip_layers = tuple(4 * group + offset for group in active for offset in offsets)
+    model, _ = load_teacher(root, skip_layers=skip_layers)
+    groups, _ = full_network_groups(
+        model, checkpoint, active_groups=active_groups, compact_loop=compact_loop
+    )
+    blocks = []
+    for g, group in enumerate(groups):
+        blocks.extend(group if group else model.layers[4 * g : 4 * g + 3])
+        blocks.append(model.layers[4 * g + 3])
+    model.layers = torch.nn.ModuleList(blocks)
+    if any(tensor.is_meta for tensor in model.parameters()):
+        raise RuntimeError("An unloaded original block remained in the hybrid")
     return model
 
 

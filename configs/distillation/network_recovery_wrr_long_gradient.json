@@ -1,0 +1,48 @@
+{
+  "seed": 2926,
+  "measure_wrr": false,
+  "hardware": "One A100 or H100, 80 GB VRAM, 96 GB host memory",
+  "precision": "BF16 forward, FP32 trainable weights and recurrent state",
+  "train_sequences": null,
+  "dev_sequences": null,
+  "max_sequence_tokens": 16384,
+  "chunk_tokens": 256,
+  "batch_conversations": 1,
+  "logit_tile": 32,
+  "progressive": false,
+  "pair_count": 2,
+  "sequential_epochs": 1,
+  "pair_epochs": 1,
+  "global_epochs": 1,
+  "sequential_lr": 4e-05,
+  "pair_lr": 4e-05,
+  "global_lr": 1e-05,
+  "alpha": [
+    0.6
+  ],
+  "pair_weight": 0.1,
+  "hidden_weight": 0.03,
+  "ce_weight": 0.5,
+  "temperature": 1.0,
+  "gradient_clip": 1.0,
+  "warmup_steps": 32,
+  "dev_tolerance": 0.002,
+  "suites": [
+    "tiny",
+    "ruler"
+  ],
+  "stream_teacher": true,
+  "active_groups": [
+    3,
+    4,
+    6,
+    7
+  ],
+  "assistant_token_weight": 1.0,
+  "assistant_ce_only": true,
+  "save_global_candidates": true,
+  "global_gradient_chunks": 4,
+  "stream_validation": true,
+  "measure_step_memory": true,
+  "recovery_checkpoint_every": 128
+}

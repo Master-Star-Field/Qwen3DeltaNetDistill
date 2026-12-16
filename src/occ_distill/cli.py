@@ -18,13 +18,22 @@ STAGES = {
     "match-predictions": ("training.reconstruction", "main", ["--prediction-only"]),
     "evaluate": ("evaluation.run", "main", []),
     "recover-network": ("training.network", "main", []),
+    "distill-loop": ("training.loop_recovery", "main", []),
     "latency": ("evaluation.latency", "main", []),
     "generate": ("models.inference", "main", []),
     "tracker": ("web.server", "main", []),
     "backup": ("artifacts.backup", "main", []),
     "verify-environment": ("runtime.environment", "main", []),
 }
-EXPERIMENTS = {"initialize", "train", "match-predictions", "evaluate", "latency", "recover-network"}
+EXPERIMENTS = {
+    "initialize",
+    "train",
+    "match-predictions",
+    "evaluate",
+    "latency",
+    "recover-network",
+    "distill-loop",
+}
 
 
 class Tee:
