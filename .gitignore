@@ -42,3 +42,15 @@ logs/
 *.partial
 rclone.conf
 *.pkl
+
+# Local GGUF model files, evaluation arrays and native backends.
+*.gguf
+*.npy
+*.npz
+*.dll
+*.dylib
+*.so
+*.so.*
+*.obj
+*.o
+.venv-*/

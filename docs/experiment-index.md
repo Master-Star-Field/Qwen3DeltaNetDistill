@@ -8,6 +8,11 @@
 70 сверяйте также имя YAML, конфигурацию и SHA256. При повторном запуске сохраняйте
 новый каталог и отдельную квитанцию. Номера в очереди и облачные UUID выдаёт планировщик.
 
+Вне таблиц Cryri идут [проверки точности GGUF](../scripts/distillation/gguf_cv/README.md).
+Для опубликованных [Loop GQA и DeltaLoop](deltaloop.md) здесь используются имена
+`cache_batched` и `joint_six`. [Веса и таблицы сравнения](https://huggingface.co/MasterGF64y5e6y/OCC-compact)
+доступны отдельно. Внешние названия `Loop-57` и `Loop-60` сохранены в пакете и CSV.
+
 ## Как выбрать профиль
 
 - Для B подготовьте [снимок](candidate-b.md) и [профиль B](../cryri_runs/candidate_b.yaml).
@@ -189,3 +194,10 @@
 |---:|---|---|---|
 | 106 | [candidate_b](../cryri_runs/candidate_b.yaml) | [параметры](../configs/distillation/candidate_b.json) | [`bash scripts/distillation/run_candidate_b.sh --execute`](../scripts/distillation/run_candidate_b.sh) |
 | 107 | [candidate_b_plus](../cryri_runs/candidate_b_plus.yaml) | [параметры](../configs/distillation/candidate_b_plus.json) | [`bash scripts/distillation/run_candidate_b.sh --b-plus --execute`](../scripts/distillation/run_candidate_b.sh) |
+
+### Сравнение B+ и B-rank
+
+[B-rank](candidate-b-rank.md) использует [конфигурацию переноса ранга](../configs/distillation/candidate_b_rank.json)
+поверх B+. У него нет отдельного YAML. Сам профиль B+ выполняет только первый этап.
+В последовательной паре второй этап начинает обучение заново и использует измерения
+первого для выбора рангов. Для этой пары проверяются два отдельных набора артефактов.
