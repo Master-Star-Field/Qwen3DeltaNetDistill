@@ -1,0 +1,19 @@
+# Linux, Python 3.12, CUDA 12.8. Install the PyTorch wheel first with install.sh.
+torch==2.9.1
+triton==3.5.1
+transformers @ git+https://github.com/huggingface/transformers@fbdb715c41eba47b8e507e3688f55a375be27b0e
+flash-linear-attention @ git+https://github.com/fla-org/flash-linear-attention@de9f182aaa2cfcb6af854f76d9f831cd662d747a
+numpy==2.5.5
+scipy==1.18.1
+safetensors==0.8.0
+datasets==5.2.0
+huggingface_hub==2.4.0
+tokenizers==0.23.3
+accelerate==1.16.0
+einops==0.8.2
+httpx==0.29.0
+requests==2.34.2
+ninja==1.13.2
+packaging
+pytest
+comet-ml

@@ -1,0 +1,1 @@
+extend = "../../src/occ_distill/ruff.toml"

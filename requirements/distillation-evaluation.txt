@@ -1,0 +1,16 @@
+# BFCL is imported from a pinned vendor checkout. Its cloud-provider SDKs are unnecessary.
+lm_eval @ git+https://github.com/EleutherAI/lm-evaluation-harness@d6de81643928d653435c431bae19945d41d32520
+tinyBenchmarks @ git+https://github.com/felipemaiapolo/tinyBenchmarks@e9a8b1031b0340571beb6c9ca3a27891be09a8fd
+bm25s==0.3.17
+PyStemmer==3.1.0
+wonderwords==3.0.1
+nltk==3.10.4
+tree_sitter==0.21.3
+tree-sitter-java==0.21.0
+tree-sitter-javascript==0.21.4
+overrides==7.7.0
+python-dotenv==1.2.4
+html2text==2025.4.15
+rank_bm25==0.2.2
+tenacity==9.2.1
+beautifulsoup4==4.15.0

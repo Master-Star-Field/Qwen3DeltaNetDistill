@@ -1,0 +1,15 @@
+extend = "../../pyproject.toml"
+
+[lint.isort]
+length-sort = true
+length-sort-straight = true
+force-to-top = ["numpy", "torch", "transformers"]
+section-order = ["future", "standard-library", "third-party", "scientific", "pytorch", "huggingface", "first-party", "local-folder"]
+
+[lint.isort.sections]
+scientific = ["numpy", "scipy"]
+pytorch = ["torch", "fla", "safetensors"]
+huggingface = ["transformers", "datasets", "huggingface_hub"]
+
+[lint.per-file-ignores]
+"evaluation/bfcl.py" = ["E402"]

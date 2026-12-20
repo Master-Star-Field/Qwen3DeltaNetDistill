@@ -1,0 +1,155 @@
+{
+  "models": [
+    "OCC",
+    "Group 0",
+    "Group 1",
+    "Group 2",
+    "Group 3",
+    "Group 4",
+    "Group 5",
+    "Group 6",
+    "Group 7"
+  ],
+  "checkpoint": "prediction-group-7-complete",
+  "weights_dtype": "bfloat16",
+  "recurrent_dtype": "float32",
+  "rotary_frequency_dtype": "float32",
+  "decoding": {
+    "algorithm": "greedy",
+    "enable_thinking": "False for chat-formatted agentic and RULER tasks. Published raw completion prompts for tinyBenchmarks.",
+    "random_seed": 2926
+  },
+  "runtime": {
+    "gdn_prefill": "FLA chunk_gated_delta_rule",
+    "gdn_decode": "FLA fused_recurrent_gated_delta_rule",
+    "attention": "PyTorch SDPA",
+    "cache": "Static preallocated KV, recurrent and convolution buffers",
+    "decode_launch": "CUDA graphs",
+    "prefill_chunk_tokens": 2048
+  },
+  "bfcl": {
+    "episodes": 200,
+    "checker": "Pinned official BFCL v4 checkers and execution environments",
+    "max_tokens_per_assistant_step": 2048,
+    "context_limit": 65536,
+    "tool_format": "OCC native XML with schema-directed argument types",
+    "step_limit": "Pinned upstream MAXIMUM_STEP_LIMIT"
+  },
+  "memory": {
+    "scored_queries": 40,
+    "scenarios": 5,
+    "prerequisite_conversations": 37,
+    "backend": "memory_kv"
+  },
+  "tinyBenchmarks": {
+    "items_per_task": 100,
+    "prompt_format": "Published completion templates for all six tasks, apply_chat_template=False",
+    "fewshot_counts": {
+      "tinyArc": 25,
+      "tinyHellaswag": 10,
+      "tinyMMLU": 0,
+      "tinyTruthfulQA": 0,
+      "tinyWinogrande": 5,
+      "tinyGSM8k": 5
+    },
+    "fewshot_seed": 1234,
+    "gsm_max_new_tokens": 256,
+    "reported_metrics": [
+      "per-item raw scores",
+      "official gp-IRT / IRT++"
+    ]
+  },
+  "ruler": {
+    "items": 120,
+    "lengths": [
+      4096,
+      16384,
+      32768
+    ],
+    "tasks": [
+      "niah_multikey_1",
+      "niah_multivalue",
+      "vt",
+      "cwe"
+    ],
+    "examples_per_task_length": 10,
+    "seed": 2926,
+    "prompt_format": "Official task instruction in OCC user turn, official answer prefix in assistant turn with leading whitespace removed, enable_thinking=false",
+    "scoring": "Official string_match_all per example",
+    "length_accounting": "Actual input lengths including chat framing are saved per item and checked against the nominal input limits."
+  },
+  "search": {
+    "questions": 40,
+    "corpus_documents": 100195,
+    "retriever": "bm25s Lucene BM25",
+    "k1": 0.9,
+    "b": 0.4,
+    "tokenizer": "lowercase word regex, English stopwords, Snowball English stemmer",
+    "top_k": 5,
+    "tie_break": "Ascending string document ID",
+    "snippet": "320 OCC tokens per document, 160-token stride, maximize query term overlap, earliest tie",
+    "observation_cap_tokens": 2048,
+    "max_tool_calls": 30,
+    "max_assistant_tokens": 8192,
+    "context_limit": 65536,
+    "scoring": "Normalized exact match of FINAL ANSWER field. Human alias adjudication remains separate."
+  },
+  "latency": {
+    "batches": [
+      1,
+      8,
+      32
+    ],
+    "prompt_tokens": [
+      512,
+      4096,
+      16384,
+      32768
+    ],
+    "generated_tokens": 256,
+    "repetitions": 5,
+    "warmup": "Complete prefill, CUDA graph capture, eight decode steps",
+    "timing": "Synchronized wall time",
+    "ttft": "Input tensor preparation, prefill, first-token argmax. Tokenization excluded.",
+    "itl": "255 decode intervals per repetition",
+    "eos_policy": "Ignore EOS for fixed work",
+    "stability": {
+      "batch": 1,
+      "prompt_tokens": [
+        4096,
+        32768
+      ],
+      "generated_tokens": 2048,
+      "repetitions": 1
+    },
+    "models": [
+      "OCC",
+      "Group 0"
+    ]
+  },
+  "uncertainty": {
+    "quality": "10000 paired bootstrap resamples",
+    "memory": "Resample five complete scenarios",
+    "seed": 2926
+  },
+  "provenance": "sources.lock.json pins upstream code and datasets. evaluation_subsets.json pins exact IDs.",
+  "execution_order": "Benchmark-first: all six tinyBenchmarks for every model, then RULER for every model, then BFCL, BFCL Memory and BrowseComp-Plus. Latency OCC versus group 0 last.",
+  "quality_batching": {
+    "multiple_choice": 16,
+    "tinyGSM8k": 8,
+    "RULER": 5,
+    "agentic_max_requests": 64,
+    "agentic_padded_token_budget": 786432,
+    "bfcl_concurrent_episodes": 128,
+    "search_concurrent_episodes": 32,
+    "memory": "Sequential prerequisite conversations within each scenario, then eight independent query environments in parallel",
+    "scheduler": "Power-of-two prompt length buckets, oldest request first"
+  },
+  "suite_order": [
+    "tiny",
+    "ruler",
+    "bfcl",
+    "memory",
+    "search"
+  ]
+}

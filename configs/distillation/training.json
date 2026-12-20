@@ -1,0 +1,271 @@
+{
+  "protocol_id": "occ-gdn-3to1-full-width-v1",
+  "research_date": "2026-12-06",
+  "status": "OCC-4B 3-to-1 protocol; the worker resolves one single-block variant per job.",
+  "revision_lock": "sources.lock.json",
+  "evaluation_ids": "evaluation_subsets.json",
+  "scope": {
+    "teacher": "occ-ai/OCC-4B",
+    "replacement": "One full-width multihead decoder block per group",
+    "independent_placements": 8,
+    "selector_methods": 0,
+    "training_runs_per_placement": 1,
+    "phases_per_training_run": 2,
+    "training_scope": "Only replacement weights",
+    "collection": "Online teacher boundary tensors consumed by independent student branches",
+    "comparison": "Unchanged OCC teacher against eight separately compressed models",
+    "local_schedule": "All eight independent replacements trained from one shared teacher pass per batch"
+  },
+  "teacher": {
+    "model": "occ-ai/OCC-4B",
+    "mode": "instruct",
+    "enable_thinking": false,
+    "scope": "text and tool use",
+    "weights_dtype": "bfloat16",
+    "recurrent_state_dtype": "float32",
+    "tokenizer_and_chat_template": "same model revision as teacher"
+  },
+  "training": {
+    "training_tokens": 8000000,
+    "test_tokens": 128000,
+    "prediction_matching_tokens_reused_from_training": 1000000,
+    "mixture_unit": "Tokens after OCC tokenizer and chat template, including all roles and tool schemas",
+    "mixture": [
+      {
+        "dataset": "nvidia/Nemotron-SFT-Agentic-v4",
+        "config": "default",
+        "split": "tool_calling",
+        "weight": 0.4,
+        "training_token_quota": 3200000,
+        "test_token_quota": 51200,
+        "prediction_matching_token_quota": 400000,
+        "validation_token_quota": 51200
+      },
+      {
+        "dataset": "nvidia/Nemotron-SFT-Agentic-v4",
+        "config": "default",
+        "split": "knowledge_agent",
+        "weight": 0.3,
+        "training_token_quota": 2400000,
+        "test_token_quota": 38400,
+        "prediction_matching_token_quota": 300000,
+        "validation_token_quota": 38400
+      },
+      {
+        "dataset": "nvidia/Nemotron-SFT-Agentic-v2",
+        "config": "default",
+        "split": "search",
+        "weight": 0.2,
+        "training_token_quota": 1600000,
+        "test_token_quota": 25600,
+        "prediction_matching_token_quota": 200000,
+        "validation_token_quota": 25600
+      },
+      {
+        "dataset": "nvidia/Nemotron-SFT-Instruction-Following-Chat-v4",
+        "config": "default",
+        "split": "chat",
+        "weight": 0.1,
+        "training_token_quota": 800000,
+        "test_token_quota": 12800,
+        "prediction_matching_token_quota": 100000,
+        "validation_token_quota": 12800
+      }
+    ],
+    "mixture_status": "Fixed experimental allocation based on task coverage",
+    "seed": "mtai2926-20261206-v1",
+    "numerical_seed": 2926,
+    "split_unit": "Deduplicated conversation and source/template family when identifiable",
+    "split_fractions": {
+      "train": 0.9,
+      "test": 0.05,
+      "validation": 0.05
+    },
+    "split_rule": "SHA256(seed|split|family_id), first 8 bytes as unsigned big-endian integer modulo 1000: <900 train, <950 validation, otherwise test",
+    "record_order": "ascending SHA256(seed|order|source_revision|record_id)",
+    "candidate_pool": "First 50000 records per component in pinned source-file order, or the complete component if smaller",
+    "candidate_pool_shortfall": "Record insufficient eligible data rather than silently changing the source pool or mixture",
+    "sample_policy": "Complete conversations where possible. Prefix from original beginning, capped at 16384 tokens. Crop final source record prefix to close exact token quota.",
+    "length_buckets_tokens": [
+      2048,
+      4096,
+      8192,
+      16384
+    ],
+    "length_bucket_token_weights": [
+      0.25,
+      0.4,
+      0.25,
+      0.1
+    ],
+    "length_policy": "Record realized length distribution when whole records constrain target shares",
+    "reasoning_policy": "Remove separate reasoning_content for instruct runs. Preserve ordinary assistant content and tool calls.",
+    "mask_policy": "Every real token contributes to local hidden reconstruction. Fine-tuning uses all eligible assistant next-token predictions. Padding and conversation-end invalid next-token positions are excluded.",
+    "benchmark_train_policy": "Eligible after task/template/document overlap audit. Record shared environments. Hold final evaluation problems and near duplicates out of training.",
+    "manifest_status": "Data preparation saves source offsets, family IDs, cleaned content hashes, formatted token IDs and assistant masks.",
+    "new_training_rollouts": false,
+    "prediction_subset_rule": "Same source quotas, same family-safe training partition, ascending independent SHA256(seed|prediction_subset|record_id) order, exact prefix token quotas",
+    "optimizer": {
+      "name": "AdamW",
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "eps": 1e-08,
+      "weight_decay": 0.01,
+      "gradient_norm_clip": 1.0,
+      "target_tokens_per_update": 32768,
+      "batch_boundary": "Complete conversations, report overshoot",
+      "warmup_fraction": 0.05,
+      "schedule": "Cosine decay to 10% of peak separately within each phase",
+      "hidden_learning_rate": 0.0002,
+      "prediction_learning_rate": 5e-05,
+      "phase_transition": "Continue same model and AdamW moment buffers, start phase-specific learning-rate schedule"
+    },
+    "phases": [
+      {
+        "name": "Local hidden matching with one shared online teacher pass",
+        "passes": 1,
+        "input_tokens": 8000000,
+        "loss": "Mean squared output-vector error at every real token, divided by mean teacher group-change squared norm, denominator floor 1e-8",
+        "schedule": "Teacher forward under no_grad, eight detached boundary pairs, each student forward/backward separately, optimizer steps after complete conversation minibatch",
+        "teacher_blocks_required": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30
+        ],
+        "student_independence": "Student outputs never enter the original teacher path or another student branch"
+      },
+      {
+        "name": "Distillation fine-tuning inside the whole model",
+        "passes": 1,
+        "input_tokens": 1000000,
+        "loss": "Mean forward KL(teacher || hybrid) at all eligible assistant prediction positions",
+        "teacher_logits": "Computed online in chunks of at most 64 prediction positions",
+        "temperature": 1.0,
+        "trainable_weights": "Replacement only",
+        "tail": "All downstream layers execute and transmit gradients to the replacement",
+        "schedule": "One hybrid variant at a time. Share its original prefix between teacher and hybrid, execute distinct downstream paths and caches. Reuse frozen parameter storage."
+      }
+    ],
+    "validation_tokens": 128000,
+    "overlap_filter_version": 2
+  },
+  "token_selection": {
+    "name": "all_eligible_positions",
+    "hidden_loss": "Every real input position",
+    "prediction_loss": "Every eligible assistant prediction position",
+    "permanent_activation_cache": false,
+    "random_projection": false,
+    "reason": "Shared online teacher outputs are available at all positions. Hidden MSE adds little arithmetic relative to model forward/backward."
+  },
+  "recurrent_protocol": {
+    "student_input": "All original teacher group-input vectors streamed directly in token order",
+    "student_initial_state": "Zero FP32 recurrent memory and zero convolution or lag history per conversation",
+    "chunks_tokens": 2048,
+    "state_between_chunks": "Carry numerical state and detach backward history",
+    "optimizer_step": "After complete conversation minibatch. Keep weights fixed through each replay.",
+    "prediction_phase_state": "Teacher and hybrid share prefix computation. Their replacement and suffix paths have separate recurrent, convolution and attention caches.",
+    "teacher_states": "Diagnostics, separate from replacement initialization",
+    "diagnostic_conversations": 32,
+    "diagnostic_conversations_per_source": 8,
+    "checkpoints_per_conversation": 4,
+    "checkpoint_fractions": [
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "diagnostic_cap_gib": 8,
+    "evaluation": "Each model initializes and updates its own caches from its own prompt/trajectory",
+    "independent_states": "One original teacher cache and eight separate local replacement caches during phase one"
+  },
+  "placement_plan": {
+    "groups": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "layers_replaced": "Original blocks 4g, 4g+1, 4g+2 are replaced by one full-width block at 4g",
+    "replacement_initialization": "Copy full-width projections, norms and FFN from block 4g; initialize variant-specific retention as in main",
+    "following_full_attention": "Original block 4g+3 remains",
+    "other_weights": "Frozen original OCC weights",
+    "reset_between_placements": "Eight independent parameter sets initialized from corresponding original teacher groups and trained in a shared schedule",
+    "group_zero": "Included",
+    "composition": "This experiment evaluates one replacement at a time",
+    "architecture": {
+      "depth": 1,
+      "hidden_size": 2560,
+      "key_heads": 16,
+      "value_heads": 32,
+      "key_head_dim": 128,
+      "value_head_dim": 128,
+      "ffn_intermediate_size": 9216,
+      "state_dtype": "float32",
+      "initialization_calibration_tokens": 0,
+      "id": "gdn-3to1-full-width-v1",
+      "address_rows": 384,
+      "variant": "tri3"
+    },
+    "initialization": {
+      "weights": "Copy full-width projections, norms and FFN from block 4g; initialize variant-specific retention as in main",
+      "source": "origin/main:src/occ/models/gated_delta.py",
+      "main_commit": "93e4548e433dfd8cac8783f017a9c129143e10b9",
+      "decay_and_write_bias": {
+        "conv": [
+          0.0,
+          -3.0
+        ],
+        "lag": [
+          5.0,
+          0.4
+        ]
+      }
+    }
+  },
+  "evaluation": {
+    "settings": "evaluation.json",
+    "ids": "evaluation_subsets.json",
+    "suites": [
+      "tiny",
+      "ruler"
+    ]
+  },
+  "checkpoint_storage": {
+    "optimizer": "latest-only",
+    "weights": "all-named-milestones"
+  }
+}
