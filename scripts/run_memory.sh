@@ -26,5 +26,10 @@ python -m pip --disable-pip-version-check install --no-cache-dir --target "$PWD/
   "huggingface-hub==0.25.2"
 export PYTHONPATH="$PWD/src:$PWD/.deps"
 python -c 'import torch; assert torch.cuda.is_available(); print(torch.cuda.get_device_name())'
+model_args=()
+if [[ -n ${OCC_MODELS:-} ]]; then
+  read -r -a models <<< "$OCC_MODELS"
+  model_args=(--models "${models[@]}")
+fi
 python -u -m occ.evaluation.memory_experiment --comet --output "$ARTIFACT_ROOT" \
-  --tasks $OCC_TASKS --steps "$OCC_STEPS" --seeds $OCC_SEEDS
+  --tasks $OCC_TASKS --steps "$OCC_STEPS" --seeds $OCC_SEEDS "${model_args[@]}"
